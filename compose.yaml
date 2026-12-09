@@ -1,0 +1,34 @@
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: novaretail
+      POSTGRES_USER: novaretail
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copy .env.example to .env}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5434}:5432"
+    volumes:
+      - retail-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U novaretail -d novaretail"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+  seed:
+    image: postgres:17
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGUSER: novaretail
+      PGDATABASE: novaretail
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      READER_PASSWORD: ${READER_PASSWORD:?set reader password}
+      DATA_SCALE: ${DATA_SCALE:-1}
+    volumes:
+      - ./data:/data:ro
+    entrypoint: ["/bin/sh", "/data/load.sh"]
+    profiles: ["tools"]
+volumes:
+  retail-data:
