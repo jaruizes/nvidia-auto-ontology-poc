@@ -1,0 +1,41 @@
+-- Disposable PoC database only. Rebuilds the six source schemas atomically.
+DROP SCHEMA IF EXISTS marketing, inventory, finance, pos, ecommerce, crm CASCADE;
+CREATE SCHEMA crm;
+CREATE SCHEMA ecommerce;
+CREATE SCHEMA pos;
+CREATE SCHEMA finance;
+CREATE SCHEMA inventory;
+CREATE SCHEMA marketing;
+
+CREATE TABLE crm.customers (customer_id text PRIMARY KEY, name text NOT NULL, segment text NOT NULL, created_at date NOT NULL);
+CREATE TABLE crm.customer_identities (customer_id text REFERENCES crm.customers, web_ref text UNIQUE NOT NULL, card_ref text UNIQUE NOT NULL, billing_ref text UNIQUE NOT NULL);
+CREATE TABLE crm.loyalty_members (member_id text PRIMARY KEY, customer_id text UNIQUE REFERENCES crm.customers, joined_at date NOT NULL);
+CREATE TABLE ecommerce.users (user_id text PRIMARY KEY, enabled boolean NOT NULL);
+CREATE TABLE ecommerce.products (product_id text PRIMARY KEY, name text NOT NULL, category text NOT NULL, sku text UNIQUE NOT NULL);
+CREATE TABLE ecommerce.orders (order_id bigint PRIMARY KEY, user_id text REFERENCES ecommerce.users, ordered_at date NOT NULL, delivered_at date, status text NOT NULL CHECK(status IN ('COMPLETED','CANCELLED','PENDING')), amount numeric(14,2) NOT NULL);
+CREATE TABLE ecommerce.order_items (order_id bigint REFERENCES ecommerce.orders, line_no int, product_id text REFERENCES ecommerce.products, qty int CHECK(qty>0), unit_net numeric(12,2), tax_rate numeric(4,2), PRIMARY KEY(order_id,line_no));
+CREATE TABLE ecommerce.payments (payment_id bigint PRIMARY KEY, order_id bigint REFERENCES ecommerce.orders, paid_at date NOT NULL, amount numeric(14,2) NOT NULL);
+CREATE TABLE ecommerce.refunds (refund_id bigint PRIMARY KEY, order_id bigint REFERENCES ecommerce.orders, line_no int NOT NULL, refunded_at date NOT NULL, qty int CHECK(qty>0), amount numeric(14,2), FOREIGN KEY(order_id,line_no) REFERENCES ecommerce.order_items);
+CREATE TABLE pos.shops (shop_id int PRIMARY KEY, city text NOT NULL);
+CREATE TABLE pos.articles (article_code text PRIMARY KEY, label text NOT NULL, department text NOT NULL, sku text UNIQUE NOT NULL);
+CREATE TABLE pos.tickets (ticket_id bigint PRIMARY KEY, card_ref text, shop_id int REFERENCES pos.shops, sold_at date NOT NULL, amount numeric(14,2) NOT NULL);
+CREATE TABLE pos.ticket_lines (ticket_id bigint REFERENCES pos.tickets, line_no int, article_code text REFERENCES pos.articles, units int CHECK(units>0), unit_net numeric(12,2), tax_rate numeric(4,2), PRIMARY KEY(ticket_id,line_no));
+CREATE TABLE pos.ticket_returns (return_id bigint PRIMARY KEY, ticket_id bigint, line_no int, returned_at date NOT NULL, units int CHECK(units>0), amount numeric(14,2), FOREIGN KEY(ticket_id,line_no) REFERENCES pos.ticket_lines);
+CREATE TABLE finance.invoices (invoice_id bigint PRIMARY KEY, billing_ref text, source_channel text CHECK(source_channel IN ('ONLINE','STORE')), source_ref bigint NOT NULL, issued_at date NOT NULL, posted_at date, status text CHECK(status IN ('POSTED','DRAFT')), amount numeric(14,2) NOT NULL, UNIQUE(source_channel,source_ref));
+CREATE TABLE finance.invoice_lines (invoice_id bigint REFERENCES finance.invoices, line_no int, item_ref text, qty int CHECK(qty>0), amount numeric(14,2), cost_amount numeric(14,2), PRIMARY KEY(invoice_id,line_no));
+CREATE TABLE finance.credit_notes (credit_id bigint PRIMARY KEY, invoice_id bigint REFERENCES finance.invoices, posted_at date NOT NULL, status text CHECK(status IN ('POSTED','DRAFT')), amount numeric(14,2));
+CREATE TABLE finance.credit_note_lines (credit_id bigint REFERENCES finance.credit_notes, line_no int, item_ref text, qty int CHECK(qty>0), amount numeric(14,2), cost_amount numeric(14,2), PRIMARY KEY(credit_id,line_no));
+CREATE TABLE finance.item_costs (item_ref text, valid_from date, unit_cost numeric(12,2), PRIMARY KEY(item_ref,valid_from));
+CREATE TABLE inventory.stock_items (sku text PRIMARY KEY, description text NOT NULL, item_ref text UNIQUE NOT NULL);
+CREATE TABLE inventory.warehouses (warehouse_id int PRIMARY KEY, name text NOT NULL);
+CREATE TABLE inventory.stock_levels (sku text REFERENCES inventory.stock_items, warehouse_id int REFERENCES inventory.warehouses, snapshot_at date, on_hand int CHECK(on_hand>=0), reserved int CHECK(reserved BETWEEN 0 AND on_hand), PRIMARY KEY(sku,warehouse_id,snapshot_at));
+CREATE TABLE inventory.stock_movements (movement_id bigint PRIMARY KEY, sku text REFERENCES inventory.stock_items, warehouse_id int REFERENCES inventory.warehouses, moved_at date, quantity int NOT NULL);
+CREATE TABLE inventory.purchase_orders (po_id bigint PRIMARY KEY, sku text REFERENCES inventory.stock_items, warehouse_id int REFERENCES inventory.warehouses, ordered_at date, quantity int CHECK(quantity>0), status text);
+CREATE TABLE marketing.campaigns (campaign_id int PRIMARY KEY, name text, starts_at date, ends_at date);
+CREATE TABLE marketing.promotions (promotion_id int PRIMARY KEY, campaign_id int REFERENCES marketing.campaigns, discount_pct numeric(5,2));
+CREATE TABLE marketing.campaign_redemptions (redemption_id bigint PRIMARY KEY, promotion_id int REFERENCES marketing.promotions, channel text, transaction_ref bigint, redeemed_at date, discount_amount numeric(14,2));
+-- No cross-schema foreign keys: identity and product bridges must be discovered or supplied.
+CREATE INDEX ON ecommerce.orders(ordered_at);
+CREATE INDEX ON pos.tickets(sold_at);
+CREATE INDEX ON finance.invoices(posted_at);
+CREATE INDEX ON finance.credit_notes(posted_at);
