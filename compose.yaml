@@ -1,5 +1,9 @@
 services:
   postgres:
+    networks:
+      default:
+      novaretail:
+        aliases: [novaretail-db]
     image: postgres:17
     environment:
       POSTGRES_DB: novaretail
@@ -32,3 +36,8 @@ services:
     profiles: ["tools"]
 volumes:
   retail-data:
+
+networks:
+  novaretail:
+    external: true
+    name: novaretail-network

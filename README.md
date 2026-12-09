@@ -9,6 +9,7 @@ Requires Docker Compose v2.
 ```sh
 cp .env.example .env
 # Change both local passwords in .env
+docker network inspect novaretail-network >/dev/null 2>&1 || docker network create novaretail-network
 docker compose up -d --wait postgres
 docker compose run --rm seed
 docker compose exec postgres psql -U novaretail -d novaretail -c '\dt *.*'
@@ -43,3 +44,7 @@ docker compose exec -T postgres psql -U novaretail -d novaretail < data/referenc
 Stop with `docker compose down`. Use `docker compose down -v` only if you intend to delete the disposable dataset.
 
 Next phases: automatic ontology discovery, human review, Ossie export/import and semantic regression tests. Not implemented in step 1.
+
+## Step 2: NVIDIA Auto-Ontology
+
+See [deployment guide](docs/deployment.md). Run `make setup`, configure both environment files, then `make data-seed` (only on first run or intentional reset), `make ontology-check` and `make ontology-start`. The pinned upstream submodule is v1.3.0.
