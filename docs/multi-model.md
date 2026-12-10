@@ -27,3 +27,15 @@ experiments/runs/<run>/ contains manifest, create.zip and update.zip (Ossie with
 Uses v1.3.0 authenticated gateway: Better Auth email sign-in, PUT /api/configurations/semantic-compilation, GET /api/semantic-compilation/status, POST /api/model/export, and stateless POST /api/chat/completions SSE. Gold SQL runs separately against the source, never sent to the agent. The API response shape, automatic login, compilation scheduling and actual model access require integration testing on a running stack. Unit tests cover SSE parsing and scalar comparison. No token usage/cost measurement is implemented. No claim of successful runtime validation.
 
 If the agent returns an unexpected row format, inspect raw answer and extend scalar parser rather than treating prose as ground truth. If compilation fails, inspect ingestion logs for the isolated project. Model availability depends on the NVIDIA key.
+
+## Recovery and offline visual report
+
+For a run with complete initial evaluations and an existing source/semantic stack:
+
+    make experiment-rescore RUN=mm-super-light-fc8bccaa
+    make experiment-status RUN=mm-super-light-fc8bccaa
+    make experiment-resume RUN=mm-super-light-fc8bccaa
+    make experiment-dashboard
+    open experiments/runs/dashboard.html
+
+Rescore uses saved responses only and preserves original JSON backups. Resume is restricted to the post-initial-evaluation checkpoint: checks for the delta table before applying it, preserves the initial snapshot, and skips already recorded non-technical-error update answers. Existing running source containers and local env files required. No manual UI needed. The dashboard is offline, has run/phase/subset filters, score and latency cards, Ossie collection counts, and drill-down into SQL and answers. It excludes env files but contains business data. Readiness probes both services and retries transient HTTP errors; root cause of original 500 still requires logs. Unit and Docker integration validation pending.
