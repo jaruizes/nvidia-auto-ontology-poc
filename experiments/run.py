@@ -16,6 +16,8 @@ import zipfile
 from decimal import Decimal, InvalidOperation
 import requests
 import yaml
+from scoring import scalar, equal_scalar, score
+from dashboard import generate_dashboard
 
 ROOT = Path(__file__).resolve().parents[1]
 UP = ROOT / "infrastructure/auto-ontology"
@@ -36,7 +38,12 @@ def save(path, data):
 def wait_for(fn, timeout, label):
     end = time.monotonic() + timeout
     while time.monotonic() < end:
-        value = fn()
+        try:
+            value = fn()
+        except requests.RequestException as exc:
+            if isinstance(exc, requests.HTTPError) and exc.response is not None and exc.response.status_code not in (429, 500, 502, 503, 504):
+                raise
+            value = None
         if value:
             return value
         time.sleep(3)
@@ -60,27 +67,6 @@ def parse_sse(lines):
     if not done or answer is None:
         raise RuntimeError("Incomplete SSE response")
     return answer
-
-def scalar(rows):
-    if isinstance(rows, str):
-        try:
-            rows = json.loads(rows)
-        except ValueError:
-            return None
-    if isinstance(rows, list) and len(rows)==1:
-        row=rows[0]
-        if isinstance(row, dict) and len(row)==1:
-            return next(iter(row.values()))
-        if isinstance(row, list) and len(row)==1:
-            return row[0]
-    return None
-
-def equal_scalar(a,b):
-    try:
-        x,y=Decimal(str(a)),Decimal(str(b))
-        return x.is_finite() and y.is_finite() and abs(x-y)<=Decimal("0.005")
-    except (InvalidOperation, ValueError):
-        return False
 
 def summarize_zip(content):
     with zipfile.ZipFile(io.BytesIO(content)) as z:
@@ -187,16 +173,34 @@ class Lab:
             return None
         wait_for(attempt,300,"Gateway/admin login not ready")
 
+    def mark(self, phase):
+        save(self.directory/"state.json", {"phase":phase})
+        print(f"[{self.run}] {phase}", flush=True)
+
+    def ready(self):
+        for service,url in [("auto-ontology","http://127.0.0.1:3001/api/health"),("ingestion-service","http://127.0.0.1:3002/health")]:
+            try:
+                self.compose(False,"exec","-T",service,"python","-c","import urllib.request; urllib.request.urlopen("+repr(url)+", timeout=5).read()",capture=True)
+            except subprocess.CalledProcessError:
+                return False
+        return self.status()
+
+    def wait_ready(self):
+        return wait_for(self.ready,300,"Backend/ingestion readiness timeout")
+
     def status(self):
         return self.api("GET","/api/semantic-compilation/status").json()
 
     def compile(self, phase):
-        old=self.status().get("last_success_at")
+        self.mark("compiling_"+phase)
+        before=self.wait_ready()
+        old=before.get("last_success_at")
+        old_failure=before.get("last_failure_at")
         started=time.monotonic()
         self.api("PUT","/api/configurations/semantic-compilation",json={"enabled":True})
         def completed():
             s=self.status()
-            if s.get("last_failure_at") and not s.get("running"):
+            if s.get("last_failure_at") and s["last_failure_at"]!=old_failure and not s.get("running"):
                 raise RuntimeError("Semantic compilation failed: "+str(s))
             if s.get("calculated") and not s.get("running") and s.get("last_success_at") and s["last_success_at"]!=old:
                 return s
@@ -220,11 +224,16 @@ class Lab:
             except requests.RequestException:
                 return False
         wait_for(ready,300,"Query backend not ready")
-        rows=[]
+        self.mark("evaluating_"+phase)
+        output=self.directory/(phase+"-"+hashlib.sha256(query.encode()).hexdigest()[:10]+"-results.json")
+        rows=json.loads(output.read_text()) if output.exists() else []
+        rows=[r for r in rows if r.get("status") not in ("error","technical_error")]
+        done={(r["id"],r["repeat"]) for r in rows}
         for case in CASES:
             if case.get("phase")=="update" and phase!="update":
                 continue
             for repetition in range(self.args.repeats):
+                if (case["id"],repetition+1) in done: continue
                 row={"id":case["id"],"question":case["question"],"repeat":repetition+1,"query_model":query}
                 start=time.monotonic()
                 try:
@@ -234,23 +243,19 @@ class Lab:
                         r.encoding="utf-8"
                         answer=parse_sse(r.iter_lines(decode_unicode=True))
                     row["answer"]=answer
-                    if "manual" in case:
-                        row.update(status="manual_review",rubric=case["manual"])
-                    else:
-                        actual=scalar(answer.get("sql_response_from_db"))
-                        row["actual"]=actual
-                        row["status"]="pass" if answer.get("sql_code") and equal_scalar(actual,row["expected"]) else "fail"
+                    row=score(row,case)
                 except Exception as exc:
-                    row.update(status="error",error=type(exc).__name__)
+                    row.update(status="technical_error",error=type(exc).__name__)
                 row["seconds"]=time.monotonic()-start
                 rows.append(row)
                 print(phase,query,case["id"],row["status"],flush=True)
-                save(self.directory/(phase+"-"+hashlib.sha256(query.encode()).hexdigest()[:10]+"-results.json"),rows)
+                save(output,rows)
 
     def execute(self, create, update, queries):
         save(self.directory/"manifest.json",{"upstream":PIN,"creation":create,"update":update,"queries":queries,"scale":self.args.scale,"repeats":self.args.repeats,
              "delta_sha256":hashlib.sha256((ROOT/"experiments/delta.sql").read_bytes()).hexdigest(),
              "cases_sha256":hashlib.sha256((ROOT/"experiments/cases.json").read_bytes()).hexdigest()})
+        self.mark("provisioning")
         self.set_models(create)
         command("docker","network","create",self.network)
         self.compose(True,"config","--quiet")
@@ -269,10 +274,48 @@ class Lab:
         self.set_models(update)
         self.compose(False,"up","-d","--no-deps","--force-recreate","ingestion-service","auto-ontology")
         self.login()
+        self.wait_ready()
         self.compile("update")
         for q in queries:
             self.evaluate("update",q,update)
         self.cleanup()
+        self.mark("completed")
+
+    @classmethod
+    def recover(cls, run, args):
+        self=cls.__new__(cls)
+        self.run=run; self.args=args; self.directory=ROOT/"experiments/runs"/run
+        self.network=run+"-net"; self.config=self.directory/"nvidia.env"; self.sourceenv=self.directory/"source.env"
+        self.override=self.directory/"nvidia.override.yaml"; self.sourceoverride=self.directory/"source.override.yaml"
+        def read(p): return dict(line.split("=",1) for line in p.read_text().splitlines() if "=" in line and not line.startswith("#"))
+        n=read(self.config); d=read(self.sourceenv)
+        self.owner=d["POSTGRES_PASSWORD"]; self.reader=d["READER_PASSWORD"]; self.admin=n["AUTO_ONTOLOGY_ADMIN_PASSWORD"]; self.dbpass=n["POSTGRES_PASSWORD"]; self.secret=n["AUTH_SECRET"]; self.key=n["DEFAULT_MODELS_API_KEY"]
+        self.base=n["APP_URL"]; args.port=int(self.base.rsplit(":",1)[1]); args.scale=int(d["DATA_SCALE"])
+        self.env=os.environ.copy()
+        for k in list(self.env):
+            if k.startswith(("POSTGRES_","READER_","DEFAULT_MODELS_","REASONING_","NON_REASONING_","EMBED_","RERANK_","AUTO_ONTOLOGY_")): self.env.pop(k)
+        self.session=requests.Session(); self.session.trust_env=False
+        return self
+
+    def resume(self):
+        m=json.loads((self.directory/"manifest.json").read_text()); self.args.repeats=m["repeats"]
+        state=self.directory/"state.json"
+        if state.exists() and json.loads(state.read_text()).get("phase")=="completed": raise RuntimeError("Run already completed")
+        if not (self.directory/"create.zip").exists(): raise RuntimeError("Resume requires completed initial compilation")
+        for q in m["queries"]:
+            f=self.directory/("create-"+hashlib.sha256(q.encode()).hexdigest()[:10]+"-results.json")
+            if not f.exists() or len(json.loads(f.read_text()))!=sum(c.get("phase")!="update" for c in CASES)*self.args.repeats: raise RuntimeError("Resume requires complete initial evaluations")
+        rescore(self.directory)
+        exists=self.gold("SELECT to_regclass('crm.support_cases') IS NOT NULL")=="t"
+        if not exists:
+            self.compose(False,"stop","ingestion-service")
+            self.compose(True,"exec","-T","postgres","psql","-X","-v","ON_ERROR_STOP=1","--single-transaction","-U","novaretail","-d","novaretail",stdin=(ROOT/"experiments/delta.sql").read_text())
+        self.set_models(m["update"])
+        self.compose(False,"up","-d","--no-deps","--force-recreate","ingestion-service","auto-ontology")
+        self.login(); self.wait_ready()
+        if not (self.directory/"update.zip").exists(): self.compile("update")
+        for q in m["queries"]: self.evaluate("update",q,m["update"])
+        self.cleanup(); self.mark("completed")
 
     def cleanup(self):
         # Retain named volumes and local artifacts for audit; never delete existing lab.
@@ -291,13 +334,22 @@ def report(root):
                 ids={c["id"] for c in CASES if (subset=="all" or (c.get("phase")=="update")== (subset=="new"))}
                 selected=[r for r in rows if r["id"] in ids]
                 if not selected: continue
-                counts={s:sum(r["status"]==s for r in selected) for s in ["pass","fail","error","manual_review"]}
-                n=counts["pass"]+counts["fail"]+counts["error"]
+                counts={s:sum(r["status"]==s for r in selected) for s in ["pass","semantic_fail","unverified","result_shape_error","technical_error","manual_review","fail","error"]}
+                n=sum(v for k,v in counts.items() if k!="manual_review")
                 records.append({"run":manifest.parent.name,"creation":m["creation"],"update":m["update"],"phase":f.name.split("-")[0],"query":rows[0]["query_model"],"subset":subset,**counts,"accuracy":counts["pass"]/n if n else ""})
     if records:
         with (root/"summary.csv").open("w") as f:
             w=csv.DictWriter(f,fieldnames=list(records[0]));w.writeheader();w.writerows(records)
+    generate_dashboard(root)
     return records
+
+def rescore(directory):
+    cases={c["id"]:c for c in CASES}
+    for f in directory.glob("*-results.json"):
+        rows=json.loads(f.read_text())
+        backup=f.with_suffix(".original.json")
+        if not backup.exists(): backup.write_bytes(f.read_bytes())
+        save(f,[score(r,cases[r["id"]]) if r["id"] in cases else r for r in rows])
 
 def main():
     p=argparse.ArgumentParser()
@@ -310,9 +362,29 @@ def main():
     p.add_argument("--port",type=int,default=13000)
     p.add_argument("--timeout",type=int,default=7200)
     p.add_argument("--report-only",action="store_true")
+    p.add_argument("--rescore", metavar="RUN")
+    p.add_argument("--resume", metavar="RUN")
+    p.add_argument("--status", metavar="RUN")
     a=p.parse_args()
     root=ROOT/"experiments/runs"
     root.mkdir(exist_ok=True)
+    if a.rescore or a.resume or a.status:
+        run=a.rescore or a.resume or a.status
+        if not re.fullmatch(r"mm-[a-z]+-[a-z]+-[0-9a-f]{8}",run): p.error("invalid run id")
+        directory=root/run
+        if not directory.is_dir(): p.error("run not found")
+        if a.rescore:
+            rescore(directory); report(root); return
+        if a.status:
+            print((directory/"state.json").read_text() if (directory/"state.json").exists() else "Legacy run: no state marker")
+            for f in sorted(directory.glob("*-results.json")): print(f.name,len(json.loads(f.read_text())))
+            return
+        lab=Lab.recover(run,a)
+        try: lab.resume()
+        except Exception:
+            lab.mark("failed"); raise
+        finally: report(root)
+        return
     if a.report_only:
         print(json.dumps(report(root),indent=2));return
     if a.repeats<1 or a.timeout<1: p.error("positive repeats and timeout required")
@@ -328,6 +400,7 @@ def main():
         try:
             lab.execute(MODELS[c],MODELS[u],queries)
         except Exception:
+            lab.mark("failed")
             print("Run failed; containers and artifacts retained:",name,flush=True)
             raise
         finally:

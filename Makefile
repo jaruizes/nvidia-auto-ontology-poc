@@ -36,3 +36,12 @@ experiment-report: experiment-deps
 	experiments/.venv/bin/python experiments/run.py --report-only
 experiment-test: experiment-deps
 	cd experiments && .venv/bin/python -m unittest test_run.py
+
+.PHONY: experiment-rescore experiment-resume experiment-status experiment-dashboard
+experiment-rescore: experiment-deps
+	experiments/.venv/bin/python experiments/run.py --rescore "$(RUN)"
+experiment-resume: experiment-deps
+	experiments/.venv/bin/python experiments/run.py --resume "$(RUN)"
+experiment-status: experiment-deps
+	experiments/.venv/bin/python experiments/run.py --status "$(RUN)"
+experiment-dashboard: experiment-report
