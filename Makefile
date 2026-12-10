@@ -23,3 +23,16 @@ ontology-version:
 start: ontology-start
 stop: ontology-stop
 	docker compose down
+
+.PHONY: experiment-deps experiment experiment-matrix experiment-report experiment-test
+experiment-deps:
+	python3 -m venv experiments/.venv
+	experiments/.venv/bin/pip install -r experiments/requirements.txt
+experiment: experiment-deps
+	experiments/.venv/bin/python experiments/run.py
+experiment-matrix: experiment-deps
+	experiments/.venv/bin/python experiments/run.py --matrix
+experiment-report: experiment-deps
+	experiments/.venv/bin/python experiments/run.py --report-only
+experiment-test: experiment-deps
+	cd experiments && .venv/bin/python -m unittest test_run.py
