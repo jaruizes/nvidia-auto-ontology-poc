@@ -1,0 +1,114 @@
+[
+  {
+    "source": "crm.customers",
+    "phase": "create"
+  },
+  {
+    "source": "crm.customer_identities",
+    "phase": "create"
+  },
+  {
+    "source": "crm.loyalty_members",
+    "phase": "create"
+  },
+  {
+    "source": "ecommerce.users",
+    "phase": "create"
+  },
+  {
+    "source": "ecommerce.products",
+    "phase": "create"
+  },
+  {
+    "source": "ecommerce.orders",
+    "phase": "create"
+  },
+  {
+    "source": "ecommerce.order_items",
+    "phase": "create"
+  },
+  {
+    "source": "ecommerce.payments",
+    "phase": "create"
+  },
+  {
+    "source": "ecommerce.refunds",
+    "phase": "create"
+  },
+  {
+    "source": "pos.shops",
+    "phase": "create"
+  },
+  {
+    "source": "pos.articles",
+    "phase": "create"
+  },
+  {
+    "source": "pos.tickets",
+    "phase": "create"
+  },
+  {
+    "source": "pos.ticket_lines",
+    "phase": "create"
+  },
+  {
+    "source": "pos.ticket_returns",
+    "phase": "create"
+  },
+  {
+    "source": "finance.invoices",
+    "phase": "create"
+  },
+  {
+    "source": "finance.invoice_lines",
+    "phase": "create"
+  },
+  {
+    "source": "finance.credit_notes",
+    "phase": "create"
+  },
+  {
+    "source": "finance.credit_note_lines",
+    "phase": "create"
+  },
+  {
+    "source": "finance.item_costs",
+    "phase": "create"
+  },
+  {
+    "source": "inventory.stock_items",
+    "phase": "create"
+  },
+  {
+    "source": "inventory.warehouses",
+    "phase": "create"
+  },
+  {
+    "source": "inventory.stock_levels",
+    "phase": "create"
+  },
+  {
+    "source": "inventory.stock_movements",
+    "phase": "create"
+  },
+  {
+    "source": "inventory.purchase_orders",
+    "phase": "create"
+  },
+  {
+    "source": "marketing.campaigns",
+    "phase": "create"
+  },
+  {
+    "source": "marketing.promotions",
+    "phase": "create"
+  },
+  {
+    "source": "marketing.campaign_redemptions",
+    "phase": "create"
+  },
+  {
+    "source": "crm.support_cases",
+    "phase": "update"
+  }
+]

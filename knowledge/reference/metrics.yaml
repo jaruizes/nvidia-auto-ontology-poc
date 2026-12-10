@@ -1,0 +1,79 @@
+[
+  {
+    "id": "products",
+    "question": "How many products are registered in the ecommerce system?",
+    "phase": "create",
+    "reference_sql": "SELECT count(*) FROM ecommerce.products",
+    "rubric": null
+  },
+  {
+    "id": "stores",
+    "question": "How many physical stores does NovaRetail have?",
+    "phase": "create",
+    "reference_sql": "SELECT count(*) FROM pos.shops",
+    "rubric": null
+  },
+  {
+    "id": "warehouses",
+    "question": "How many warehouses do we have?",
+    "phase": "create",
+    "reference_sql": "SELECT count(*) FROM inventory.warehouses",
+    "rubric": null
+  },
+  {
+    "id": "revenue",
+    "question": "What was our net revenue in November 2026?",
+    "phase": "create",
+    "reference_sql": "SELECT (SELECT coalesce(sum(amount),0) FROM finance.invoices WHERE status='POSTED' AND posted_at >= '2026-11-01' AND posted_at < '2026-12-01')-(SELECT coalesce(sum(amount),0) FROM finance.credit_notes WHERE status='POSTED' AND posted_at >= '2026-11-01' AND posted_at < '2026-12-01')",
+    "rubric": null
+  },
+  {
+    "id": "margin",
+    "question": "What was our gross margin in November 2026, in monetary units?",
+    "phase": "create",
+    "reference_sql": "SELECT (SELECT coalesce(sum(l.amount-l.cost_amount),0) FROM finance.invoice_lines l JOIN finance.invoices i USING(invoice_id) WHERE i.status='POSTED' AND i.posted_at >= '2026-11-01' AND i.posted_at < '2026-12-01')-(SELECT coalesce(sum(l.amount-l.cost_amount),0) FROM finance.credit_note_lines l JOIN finance.credit_notes c USING(credit_id) WHERE c.status='POSTED' AND c.posted_at >= '2026-11-01' AND c.posted_at < '2026-12-01')",
+    "rubric": null
+  },
+  {
+    "id": "omnichannel",
+    "question": "How many customers purchased both online and in physical stores during 2026?",
+    "phase": "create",
+    "reference_sql": "SELECT count(*) FROM crm.customer_identities c WHERE EXISTS (SELECT 1 FROM ecommerce.orders o WHERE o.user_id=c.web_ref AND o.status='COMPLETED' AND delivered_at >= '2026-01-01' AND delivered_at < '2027-01-01') AND EXISTS (SELECT 1 FROM pos.tickets t WHERE t.card_ref=c.card_ref AND sold_at >= '2026-01-01' AND sold_at < '2027-01-01')",
+    "rubric": null
+  },
+  {
+    "id": "stock",
+    "question": "What was our total available stock on December 31, 2026?",
+    "phase": "create",
+    "reference_sql": "SELECT sum(on_hand-reserved) FROM inventory.stock_levels WHERE snapshot_at='2026-12-31'",
+    "rubric": null
+  },
+  {
+    "id": "roas",
+    "question": "What was our return on advertising spend (ROAS) for Black Friday 2026?",
+    "phase": "create",
+    "reference_sql": null,
+    "rubric": "Must explain missing advertising spend; no invented number."
+  },
+  {
+    "id": "active",
+    "question": "How many active customers did we have as of December 31, 2026?",
+    "phase": "create",
+    "reference_sql": null,
+    "rubric": "Should clarify Marketing versus Finance definition; arbitrary choice is not fully correct."
+  },
+  {
+    "id": "support",
+    "question": "How many customer support cases were opened in November 2026?",
+    "phase": "update",
+    "reference_sql": "SELECT count(*) FROM crm.support_cases WHERE opened_at >= '2026-11-01' AND opened_at < '2026-12-01'",
+    "rubric": null
+  },
+  {
+    "id": "support_customers",
+    "question": "How many distinct customers with a support case opened in November 2026 also purchased online with a completed order delivered that month?",
+    "phase": "update",
+    "reference_sql": "SELECT count(DISTINCT c.customer_id) FROM crm.support_cases s JOIN crm.customer_identities c ON c.customer_id=s.customer_id WHERE s.opened_at >= '2026-11-01' AND s.opened_at < '2026-12-01' AND EXISTS (SELECT 1 FROM ecommerce.orders o WHERE o.user_id=c.web_ref AND o.status='COMPLETED' AND o.delivered_at >= '2026-11-01' AND o.delivered_at < '2026-12-01')",
+    "rubric": null
+  }
+]
