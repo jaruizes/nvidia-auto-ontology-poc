@@ -48,3 +48,7 @@ Next phases: automatic ontology discovery, human review, Ossie export/import and
 ## Step 2: NVIDIA Auto-Ontology
 
 See [deployment guide](docs/deployment.md). Run `make setup`, configure both environment files, then `make data-seed` (only on first run or intentional reset), `make ontology-check` and `make ontology-start`. The pinned upstream submodule is v1.3.0.
+
+## Multi-model discovery
+
+Run `make experiment` (or `make experiment-matrix`) with `NVIDIA_API_KEY` exported. See [experiment guide](docs/multi-model.md) for isolated headless setup, evaluation, and comparison.
