@@ -18,6 +18,7 @@ import requests
 import yaml
 from scoring import scalar, equal_scalar, score
 from dashboard import generate_dashboard
+from ontology_analysis import scan
 
 ROOT = Path(__file__).resolve().parents[1]
 UP = ROOT / "infrastructure/auto-ontology"
@@ -208,6 +209,10 @@ class Lab:
         self.api("PUT","/api/configurations/semantic-compilation",json={"enabled":False})
         save(self.directory/(phase+"-compilation.json"),{"seconds":time.monotonic()-started,"status":status})
         r=self.api("POST","/api/model/export",json={"databases":[],"format":"ossie","include_ontology":True},timeout=300)
+        structure=summarize_zip(r.content)
+        expected=27 if phase=="create" else 28
+        if structure["semantic"].get("datasets")!=expected or structure["ontology"].get("ontology")!=expected:
+            raise RuntimeError(f"Unexpected {phase} snapshot coverage: {structure}")
         (self.directory/(phase+".zip")).write_bytes(r.content)
         save(self.directory/(phase+"-structure.json"),summarize_zip(r.content))
 
@@ -251,7 +256,7 @@ class Lab:
                 print(phase,query,case["id"],row["status"],flush=True)
                 save(output,rows)
 
-    def execute(self, create, update, queries):
+    def execute(self, create, update, queries, paired=False):
         save(self.directory/"manifest.json",{"upstream":PIN,"creation":create,"update":update,"queries":queries,"scale":self.args.scale,"repeats":self.args.repeats,
              "delta_sha256":hashlib.sha256((ROOT/"experiments/delta.sql").read_bytes()).hexdigest(),
              "cases_sha256":hashlib.sha256((ROOT/"experiments/cases.json").read_bytes()).hexdigest()})
@@ -267,17 +272,53 @@ class Lab:
         self.compile("create")
         for q in queries:
             self.evaluate("create",q,create)
+        if paired:
+            # Snapshot both DBs with writers stopped. Restore the exact same
+            # logical database before the second update, including native embeddings.
+            self.compose(False,"stop","auto-ontology-frontend","auto-ontology","ingestion-service","pgadmin")
+            dump=self.compose(False,"exec","-T","postgres","pg_dump","-U","postgres","-d","auto_ontology","--no-owner",capture=True)
+            checkpoint=self.directory/"t0-native.sql"
+            checkpoint.write_text(dump); checkpoint.chmod(0o600)
+            digest=hashlib.sha256(checkpoint.read_bytes()).hexdigest()
+            manifest=self.directory/"manifest.json"
+            m=json.loads(manifest.read_text());m["paired_t0_sha256"]=digest;save(manifest,m)
         # Flag is disabled before delta; stop ingestion, update source, then recreate
         # ingestion so its first catalog pass sees the new table before compilation.
         self.compose(False,"stop","ingestion-service")
         self.compose(True,"exec","-T","postgres","psql","-X","-v","ON_ERROR_STOP=1","--single-transaction","-U","novaretail","-d","novaretail",stdin=(ROOT/"experiments/delta.sql").read_text())
         self.set_models(update)
         self.compose(False,"up","-d","--no-deps","--force-recreate","ingestion-service","auto-ontology")
+        if paired: self.compose(False,"up","-d","--no-deps","auto-ontology-frontend","pgadmin")
         self.login()
         self.wait_ready()
         self.compile("update")
         for q in queries:
             self.evaluate("update",q,update)
+        if paired:
+            # Preserve first branch results, then restore T0 in the same private
+            # stack. No source changes between branches after the shared delta.
+            second=SUPER if update==LIGHT else LIGHT
+            branch=self.directory.parent/f"mm-{'light' if create==LIGHT else 'super'}-{'light' if second==LIGHT else 'super'}-{secrets.token_hex(4)}"
+            branch.mkdir()
+            for f in self.directory.glob("create*"):
+                if f.is_file(): (branch/f.name).write_bytes(f.read_bytes())
+            m=json.loads((self.directory/"manifest.json").read_text())
+            m["update"]=second;m["paired_parent"]=self.run;save(branch/"manifest.json",m)
+            self.compose(False,"stop","auto-ontology-frontend","auto-ontology","ingestion-service","pgadmin")
+            self.compose(False,"exec","-T","postgres","dropdb","-U","postgres","--force","auto_ontology")
+            self.compose(False,"exec","-T","postgres","createdb","-U","postgres","auto_ontology")
+            self.compose(False,"exec","-T","postgres","psql","-X","-v","ON_ERROR_STOP=1","-U","postgres","-d","auto_ontology",stdin=dump)
+            self.set_models(second)
+            self.compose(False,"up","-d","--no-deps","--force-recreate","ingestion-service","auto-ontology","auto-ontology-frontend","pgadmin")
+            self.login();self.wait_ready()
+            original=self.directory
+            try:
+                self.directory=branch
+                self.compile("update")
+                for q in queries: self.evaluate("update",q,second)
+                self.mark("completed")
+            finally:
+                self.directory=original
         self.cleanup()
         self.mark("completed")
 
@@ -340,6 +381,7 @@ def report(root):
     if records:
         with (root/"summary.csv").open("w") as f:
             w=csv.DictWriter(f,fieldnames=list(records[0]));w.writeheader();w.writerows(records)
+    scan(root)
     generate_dashboard(root)
     return records
 
@@ -357,6 +399,7 @@ def main():
     p.add_argument("--update",choices=MODELS,default="light")
     p.add_argument("--query",choices=["light","super","both"],default="both")
     p.add_argument("--matrix",action="store_true")
+    p.add_argument("--paired-matrix",action="store_true",help="Restore a common native T0 for both update branches")
     p.add_argument("--scale",type=int,choices=range(1,11),default=1)
     p.add_argument("--repeats",type=int,default=1)
     p.add_argument("--port",type=int,default=13000)
@@ -391,14 +434,14 @@ def main():
     if not re.fullmatch(r"nvapi-[A-Za-z0-9_-]+",os.getenv("NVIDIA_API_KEY","")): p.error("export NVIDIA_API_KEY first")
     command("git","submodule","update","--init","--recursive")
     if command("git","-C",str(UP),"rev-parse","HEAD",capture=True).strip()!=PIN: raise RuntimeError("Unexpected upstream revision")
-    combinations=list(itertools.product(MODELS,repeat=2)) if a.matrix else [(a.creation,a.update)]
+    combinations=[(c,"light") for c in MODELS] if a.paired_matrix else (list(itertools.product(MODELS,repeat=2)) if a.matrix else [(a.creation,a.update)])
     queries=[MODELS[q] for q in (MODELS if a.query=="both" else [a.query])]
     for c,u in combinations:
         name=f"mm-{c}-{u}-{secrets.token_hex(4)}"
         lab=Lab(name,a)
         print("Starting",name,flush=True)
         try:
-            lab.execute(MODELS[c],MODELS[u],queries)
+            lab.execute(MODELS[c],MODELS[u],queries,paired=a.paired_matrix)
         except Exception:
             lab.mark("failed")
             print("Run failed; containers and artifacts retained:",name,flush=True)

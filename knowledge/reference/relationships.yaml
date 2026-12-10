@@ -1,0 +1,212 @@
+{
+  "required": [
+    {
+      "from": "crm.customer_identities.customer_id",
+      "to": "crm.customers.customer_id",
+      "kind": "declared_fk",
+      "phase": "create"
+    },
+    {
+      "from": "crm.loyalty_members.customer_id",
+      "to": "crm.customers.customer_id",
+      "kind": "declared_fk",
+      "phase": "create"
+    },
+    {
+      "from": "ecommerce.orders.user_id",
+      "to": "ecommerce.users.user_id",
+      "kind": "declared_fk",
+      "phase": "create"
+    },
+    {
+      "from": "ecommerce.order_items.order_id",
+      "to": "ecommerce.orders.order_id",
+      "kind": "declared_fk",
+      "phase": "create"
+    },
+    {
+      "from": "ecommerce.order_items.product_id",
+      "to": "ecommerce.products.product_id",
+      "kind": "declared_fk",
+      "phase": "create"
+    },
+    {
+      "from": "ecommerce.payments.order_id",
+      "to": "ecommerce.orders.order_id",
+      "kind": "declared_fk",
+      "phase": "create"
+    },
+    {
+      "from": "ecommerce.refunds.order_id",
+      "to": "ecommerce.orders.order_id",
+      "kind": "declared_fk",
+      "phase": "create"
+    },
+    {
+      "from": "ecommerce.refunds.order_id,line_no",
+      "to": "ecommerce.order_items.order_id,line_no",
+      "kind": "declared_fk",
+      "phase": "create"
+    },
+    {
+      "from": "pos.tickets.shop_id",
+      "to": "pos.shops.shop_id",
+      "kind": "declared_fk",
+      "phase": "create"
+    },
+    {
+      "from": "pos.ticket_lines.ticket_id",
+      "to": "pos.tickets.ticket_id",
+      "kind": "declared_fk",
+      "phase": "create"
+    },
+    {
+      "from": "pos.ticket_lines.article_code",
+      "to": "pos.articles.article_code",
+      "kind": "declared_fk",
+      "phase": "create"
+    },
+    {
+      "from": "pos.ticket_returns.ticket_id,line_no",
+      "to": "pos.ticket_lines.ticket_id,line_no",
+      "kind": "declared_fk",
+      "phase": "create"
+    },
+    {
+      "from": "finance.invoice_lines.invoice_id",
+      "to": "finance.invoices.invoice_id",
+      "kind": "declared_fk",
+      "phase": "create"
+    },
+    {
+      "from": "finance.credit_notes.invoice_id",
+      "to": "finance.invoices.invoice_id",
+      "kind": "declared_fk",
+      "phase": "create"
+    },
+    {
+      "from": "finance.credit_note_lines.credit_id",
+      "to": "finance.credit_notes.credit_id",
+      "kind": "declared_fk",
+      "phase": "create"
+    },
+    {
+      "from": "inventory.stock_levels.sku",
+      "to": "inventory.stock_items.sku",
+      "kind": "declared_fk",
+      "phase": "create"
+    },
+    {
+      "from": "inventory.stock_levels.warehouse_id",
+      "to": "inventory.warehouses.warehouse_id",
+      "kind": "declared_fk",
+      "phase": "create"
+    },
+    {
+      "from": "inventory.stock_movements.sku",
+      "to": "inventory.stock_items.sku",
+      "kind": "declared_fk",
+      "phase": "create"
+    },
+    {
+      "from": "inventory.stock_movements.warehouse_id",
+      "to": "inventory.warehouses.warehouse_id",
+      "kind": "declared_fk",
+      "phase": "create"
+    },
+    {
+      "from": "inventory.purchase_orders.sku",
+      "to": "inventory.stock_items.sku",
+      "kind": "declared_fk",
+      "phase": "create"
+    },
+    {
+      "from": "inventory.purchase_orders.warehouse_id",
+      "to": "inventory.warehouses.warehouse_id",
+      "kind": "declared_fk",
+      "phase": "create"
+    },
+    {
+      "from": "marketing.promotions.campaign_id",
+      "to": "marketing.campaigns.campaign_id",
+      "kind": "declared_fk",
+      "phase": "create"
+    },
+    {
+      "from": "marketing.campaign_redemptions.promotion_id",
+      "to": "marketing.promotions.promotion_id",
+      "kind": "declared_fk",
+      "phase": "create"
+    },
+    {
+      "from": "ecommerce.users.user_id",
+      "to": "crm.customer_identities.web_ref",
+      "kind": "business_bridge",
+      "phase": "create"
+    },
+    {
+      "from": "pos.tickets.card_ref",
+      "to": "crm.customer_identities.card_ref",
+      "kind": "business_bridge",
+      "phase": "create"
+    },
+    {
+      "from": "finance.invoices.billing_ref",
+      "to": "crm.customer_identities.billing_ref",
+      "kind": "business_bridge",
+      "phase": "create"
+    },
+    {
+      "from": "ecommerce.products.sku",
+      "to": "inventory.stock_items.sku",
+      "kind": "business_bridge",
+      "phase": "create"
+    },
+    {
+      "from": "pos.articles.sku",
+      "to": "inventory.stock_items.sku",
+      "kind": "business_bridge",
+      "phase": "create"
+    },
+    {
+      "from": "finance.invoice_lines.item_ref",
+      "to": "inventory.stock_items.item_ref",
+      "kind": "business_bridge",
+      "phase": "create"
+    },
+    {
+      "from": "finance.credit_note_lines.item_ref",
+      "to": "inventory.stock_items.item_ref",
+      "kind": "business_bridge",
+      "phase": "create"
+    },
+    {
+      "from": "finance.item_costs.item_ref",
+      "to": "inventory.stock_items.item_ref",
+      "kind": "business_bridge",
+      "phase": "create"
+    },
+    {
+      "from": "crm.support_cases.customer_id",
+      "to": "crm.customers.customer_id",
+      "kind": "declared_fk",
+      "phase": "update"
+    }
+  ],
+  "accepted_optional": [
+    [
+      "pos.ticket_returns.ticket_id",
+      "pos.tickets.ticket_id"
+    ],
+    [
+      "ecommerce.products.sku",
+      "pos.articles.sku"
+    ]
+  ],
+  "rejected": [
+    [
+      "pos.ticket_returns.ticket_id",
+      "pos.ticket_returns.return_id"
+    ]
+  ]
+}

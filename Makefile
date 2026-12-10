@@ -35,7 +35,7 @@ experiment-matrix: experiment-deps
 experiment-report: experiment-deps
 	experiments/.venv/bin/python experiments/run.py --report-only
 experiment-test: experiment-deps
-	cd experiments && .venv/bin/python -m unittest test_run.py
+	cd experiments && .venv/bin/python -m unittest test_run.py test_ontology_analysis.py
 
 .PHONY: experiment-rescore experiment-resume experiment-status experiment-dashboard
 experiment-rescore: experiment-deps
@@ -45,3 +45,11 @@ experiment-resume: experiment-deps
 experiment-status: experiment-deps
 	experiments/.venv/bin/python experiments/run.py --status "$(RUN)"
 experiment-dashboard: experiment-report
+
+.PHONY: experiment-paired-matrix knowledge-evaluate ontology-diff
+experiment-paired-matrix: experiment-deps
+	experiments/.venv/bin/python experiments/run.py --paired-matrix
+knowledge-evaluate: experiment-deps
+	experiments/.venv/bin/python experiments/ontology_analysis.py
+ontology-diff: experiment-deps
+	experiments/.venv/bin/python experiments/ontology_analysis.py "$(FROM)" "$(TO)"
