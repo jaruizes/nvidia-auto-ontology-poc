@@ -1,0 +1,29 @@
+{
+  "views": [
+    {
+      "name": "customer_identity",
+      "grain": "one row per identity/loyalty mapping",
+      "description": "CRM customer, web/card/billing references and loyalty membership"
+    },
+    {
+      "name": "valid_purchases",
+      "grain": "one identified completed online order or identified store ticket",
+      "description": "purchase_date means delivery date online, sale date in store"
+    },
+    {
+      "name": "revenue_facts",
+      "grain": "one posted invoice or posted credit note",
+      "description": "SUM(net_revenue) by posting_date; signed EUR excluding VAT"
+    },
+    {
+      "name": "margin_facts",
+      "grain": "one posted invoice or credit line",
+      "description": "SUM(gross_margin) by posting_date; signed line amount minus total line cost"
+    },
+    {
+      "name": "stock_facts",
+      "grain": "SKU, warehouse, snapshot date",
+      "description": "SUM(available_units) at a single snapshot date"
+    }
+  ]
+}
