@@ -3,3 +3,5 @@ __pycache__/
 .venv/
 
 /infrastructure/auto-ontology.env
+
+/lab/exports/

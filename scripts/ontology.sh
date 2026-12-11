@@ -36,5 +36,7 @@ case "${1:-}" in
  stop) compose down ;;
  logs) compose logs -f ;;
  status) compose ps -a ;;
- *) echo "Usage: $0 setup|version|start|check|stop|logs|status" >&2; exit 2 ;;
+ sql) compose exec postgres psql -U postgres -d auto_ontology ;;
+ restart-ingestion) compose restart ingestion-service ;;
+ *) echo "Usage: $0 setup|version|start|check|stop|logs|status|sql|restart-ingestion" >&2; exit 2 ;;
 esac

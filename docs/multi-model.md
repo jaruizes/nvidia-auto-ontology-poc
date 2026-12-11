@@ -39,3 +39,7 @@ For a run with complete initial evaluations and an existing source/semantic stac
     open experiments/runs/dashboard.html
 
 Rescore uses saved responses only and preserves original JSON backups. Resume is restricted to the post-initial-evaluation checkpoint: checks for the delta table before applying it, preserves the initial snapshot, and skips already recorded non-technical-error update answers. Existing running source containers and local env files required. No manual UI needed. The dashboard is offline, has run/phase/subset filters, score and latency cards, Ossie collection counts, and drill-down into SQL and answers. It excludes env files but contains business data. Readiness probes both services and retries transient HTTP errors; root cause of original 500 still requires logs. Unit and Docker integration validation pending.
+
+## Persistent business environment
+
+The [Business Lab](business-lab.md) is a separate long-lived environment (`make lab-start`), not an experimental run. Its UI uses port 3000 and operational PostgreSQL uses 5434; experiment UI defaults to 13000 and experiment databases remain private. Never seed or mutate the Business Lab as part of the multi-model runner.
