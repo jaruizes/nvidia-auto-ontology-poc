@@ -53,3 +53,28 @@ knowledge-evaluate: experiment-deps
 	experiments/.venv/bin/python experiments/ontology_analysis.py
 ontology-diff: experiment-deps
 	experiments/.venv/bin/python experiments/ontology_analysis.py "$(FROM)" "$(TO)"
+
+# Persistent Business Lab; independent of mm-* experiment projects.
+.PHONY: lab-start lab-stop lab-status lab-sql lab-semantic-sql lab-logs lab-refresh lab-compile lab-ask lab-export lab-semantic-status
+lab-start:
+	sh scripts/lab.sh start
+lab-stop:
+	sh scripts/lab.sh stop
+lab-status:
+	sh scripts/lab.sh status
+lab-sql:
+	sh scripts/lab.sh sql
+lab-semantic-sql:
+	sh scripts/lab.sh semantic-sql
+lab-logs:
+	sh scripts/ontology.sh logs
+lab-refresh:
+	sh scripts/lab.sh refresh
+lab-compile: experiment-deps
+	experiments/.venv/bin/python scripts/lab_client.py compile
+lab-semantic-status: experiment-deps
+	experiments/.venv/bin/python scripts/lab_client.py status
+lab-ask: experiment-deps
+	experiments/.venv/bin/python scripts/lab_client.py ask
+lab-export: experiment-deps
+	experiments/.venv/bin/python scripts/lab_client.py export

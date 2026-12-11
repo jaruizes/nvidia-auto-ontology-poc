@@ -1,16 +1,31 @@
 # Requires Docker Compose >= 2.24.4 (!override / !reset).
 services:
   postgres:
-    ports: !reset []
+    ports: !override ["127.0.0.1:${SEMANTIC_DB_PORT:-5436}:5432"]
+    networks:
+      default:
+        aliases: [ontology-db]
   pgadmin:
     ports: !override ["127.0.0.1:5050:80"]
   auto-ontology:
+    environment:
+      POSTGRES_HOST: ontology-db
     ports: !reset []
     networks: [default, novaretail]
   ingestion-service:
+    environment:
+      POSTGRES_HOST: ontology-db
     ports: !reset []
     networks: [default, novaretail]
+  auto-ontology-migrate:
+    environment:
+      POSTGRES_HOST: ontology-db
+  frontend-migrate:
+    environment:
+      POSTGRES_HOST: ontology-db
   auto-ontology-frontend:
+    environment:
+      POSTGRES_HOST: ontology-db
     ports: !override ["127.0.0.1:3000:3000"]
 networks:
   novaretail:

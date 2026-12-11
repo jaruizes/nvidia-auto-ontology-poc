@@ -118,3 +118,7 @@ flowchart LR
 No asumir que ganará la ontología. Si vistas y documentación consiguen el mismo resultado con menos complejidad, es una conclusión útil.
 ## 10. Criterio de adopción
 Para CRUD, reporting fijo y métricas conocidas, preferir mecanismos deterministas. Para agentes generalistas, análisis entre dominios y necesidades nuevas, investigar si el conocimiento componible aporta valor. El caso real depende de calidad, gobierno, latencia, coste y complejidad. La ontología representa significado, SQL ejecuta cálculos, y el modelo razona sobre la intención. Son capacidades complementarias.
+
+## 11. Prueba práctica en Business Lab
+
+El [entorno permanente](business-lab.md) permite lanzar una consulta SQL independiente en DataGrip y una pregunta equivalente mediante `make lab-ask QUESTION="What was our net revenue in November 2026?"`. El resultado incluye el SQL generado y sus filas. Ambos caminos utilizan la misma base operacional, pero la consulta Gold SQL permanece fuera del contexto del agente. Evitar escrituras concurrentes si se quiere comparar exactamente el mismo estado de datos.
