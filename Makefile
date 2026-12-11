@@ -89,3 +89,20 @@ benchmark-raw benchmark-documented benchmark-semantic-layer benchmark-ossie benc
 	experiments/.venv/bin/python benchmarks/runner.py --strategy $(@:benchmark-%=%) $(BENCHMARK_ARGS)
 benchmark-dashboard: benchmark-deps
 	experiments/.venv/bin/python benchmarks/runner.py --report-only
+
+# Curated knowledge and local business workspace.
+.PHONY: knowledge-plan knowledge-enrich workspace-deps workspace-migrate workspace-start workspace-test benchmark-enriched
+knowledge-plan: experiment-deps
+	experiments/.venv/bin/python enrichment/cli.py
+knowledge-enrich: experiment-deps
+	experiments/.venv/bin/python enrichment/cli.py --apply
+workspace-deps: experiment-deps
+	experiments/.venv/bin/pip install -r applications/workspace/requirements.txt
+workspace-migrate:
+	docker compose exec -T postgres psql -X -U novaretail -d novaretail -v ON_ERROR_STOP=1 --single-transaction < applications/workspace/migration.sql
+workspace-start: workspace-deps workspace-migrate
+	experiments/.venv/bin/python -m uvicorn applications.workspace.server:app --host 127.0.0.1 --port 14200
+workspace-test: workspace-deps
+	experiments/.venv/bin/python -m unittest discover -s enrichment -p 'test_*.py'
+benchmark-enriched: benchmark-deps
+	experiments/.venv/bin/python benchmarks/runner.py --strategy enriched $(BENCHMARK_ARGS)

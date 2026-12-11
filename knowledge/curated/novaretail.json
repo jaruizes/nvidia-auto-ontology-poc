@@ -1,0 +1,149 @@
+{
+  "version": "1.0.0",
+  "status": "proposed",
+  "concepts": [
+    {
+      "source": "crm.customers",
+      "name": "Customer",
+      "description": "Canonical CRM person; web accounts are not customers. Resolve web, card and billing identities through crm.customer_identities. Marketing active customer means valid purchases over 90 days inclusive; Finance active means posted invoices over 12 months. Clarify unspecified context."
+    },
+    {
+      "source": "crm.customer_identities",
+      "name": "Customer Identity",
+      "description": "Identity bridge: web_ref = ecommerce.users.user_id and ecommerce.orders.user_id; card_ref = pos.tickets.card_ref; billing_ref = finance.invoices.billing_ref. Use customer_id to identify CRM customers; anonymous sales cannot be attributed."
+    },
+    {
+      "source": "ecommerce.orders",
+      "name": "Online Order",
+      "description": "Valid purchase requires COMPLETED and delivery date. Order amount includes VAT. Aggregate lines and payments separately to avoid fanout."
+    },
+    {
+      "source": "pos.tickets",
+      "name": "Store Ticket",
+      "description": "Physical purchase by sold_at; card_ref maps through CRM identity. Null card_ref is anonymous. Ticket amount includes VAT."
+    },
+    {
+      "source": "finance.invoices",
+      "name": "Invoice",
+      "description": "Posted invoices only, by posted_at, amounts exclude VAT. Net revenue subtracts posted credit notes by their own posting date. Billing_ref maps CRM identities; source_channel and source_ref together identify source transaction."
+    },
+    {
+      "source": "finance.credit_notes",
+      "name": "Credit Note",
+      "description": "Posted credit notes reduce net revenue by their own posting date. Amount excludes VAT. Do not deduct ecommerce refunds again."
+    },
+    {
+      "source": "finance.invoice_lines",
+      "name": "Invoice Line",
+      "description": "cost_amount is total historical line cost, not unit cost. Gross margin is signed posted line amount minus total line cost; subtract equivalent credit note line margin."
+    },
+    {
+      "source": "finance.credit_note_lines",
+      "name": "Credit Note Line",
+      "description": "cost_amount is credited total line cost. Subtract credited line amount minus credited line cost from gross margin."
+    },
+    {
+      "source": "inventory.stock_items",
+      "name": "Stock Item",
+      "description": "Canonical SKU bridge to ecommerce.products.sku and pos.articles.sku. item_ref links finance invoice lines, credit lines and item costs."
+    },
+    {
+      "source": "inventory.stock_levels",
+      "name": "Stock Level",
+      "description": "Available stock = on_hand minus reserved at one specified snapshot date. Do not aggregate snapshots across dates."
+    },
+    {
+      "source": "marketing.campaigns",
+      "name": "Campaign",
+      "description": "Redemptions are attribution signals. Advertising spend, clicks and impressions are absent; ROAS and CTR cannot be calculated."
+    },
+    {
+      "source": "ecommerce.products",
+      "name": "Online Product",
+      "description": "SKU matches inventory.stock_items.sku; product_id identifies online product."
+    },
+    {
+      "source": "pos.articles",
+      "name": "Store Article",
+      "description": "SKU matches inventory.stock_items.sku; article_code identifies store article."
+    }
+  ],
+  "metrics": [
+    {
+      "id": "net_revenue",
+      "source": "finance.invoices",
+      "name": "Net Revenue",
+      "description": "Signed posted invoice and credit note amounts excluding VAT. Aggregate value by posting_date; credits use their own posting date.",
+      "sql": "SELECT posted_at AS posting_date, amount AS value FROM finance.invoices WHERE status='POSTED' UNION ALL SELECT posted_at, -amount FROM finance.credit_notes WHERE status='POSTED'"
+    },
+    {
+      "id": "gross_margin",
+      "source": "finance.invoice_lines",
+      "name": "Gross Margin",
+      "description": "Signed posted line margin excluding VAT; cost_amount is total line cost. Aggregate value by posting_date.",
+      "sql": "SELECT i.posted_at AS posting_date,l.amount-l.cost_amount AS value FROM finance.invoice_lines l JOIN finance.invoices i USING(invoice_id) WHERE i.status='POSTED' UNION ALL SELECT c.posted_at,-(l.amount-l.cost_amount) FROM finance.credit_note_lines l JOIN finance.credit_notes c USING(credit_id) WHERE c.status='POSTED'"
+    },
+    {
+      "id": "available_stock",
+      "source": "inventory.stock_levels",
+      "name": "Available Stock",
+      "description": "Available units by SKU, warehouse and snapshot date; aggregate only a single snapshot.",
+      "sql": "SELECT sku,warehouse_id,snapshot_at,on_hand-reserved AS value FROM inventory.stock_levels"
+    },
+    {
+      "id": "identified_purchases",
+      "source": "crm.customer_identities",
+      "name": "Identified Valid Purchases",
+      "description": "One row per completed delivered online order or identified store ticket. Use distinct customer_id and both channels for omnichannel.",
+      "sql": "SELECT c.customer_id,'ONLINE' AS channel,o.delivered_at AS purchase_date FROM crm.customer_identities c JOIN ecommerce.orders o ON o.user_id=c.web_ref WHERE o.status='COMPLETED' AND o.delivered_at IS NOT NULL UNION ALL SELECT c.customer_id,'STORE',t.sold_at FROM crm.customer_identities c JOIN pos.tickets t ON t.card_ref=c.card_ref"
+    }
+  ],
+  "attributes": [
+    {
+      "source": "finance.invoice_lines",
+      "column": "cost_amount",
+      "name": "Total Line Cost",
+      "description": "Total historical monetary cost of the entire invoice line; do not multiply by quantity."
+    },
+    {
+      "source": "finance.credit_note_lines",
+      "column": "cost_amount",
+      "name": "Credited Line Cost",
+      "description": "Total historical monetary cost credited for the entire credit note line."
+    }
+  ],
+  "relationships": [
+    [
+      "crm.customer_identities.web_ref",
+      "ecommerce.users.user_id"
+    ],
+    [
+      "crm.customer_identities.card_ref",
+      "pos.tickets.card_ref"
+    ],
+    [
+      "crm.customer_identities.billing_ref",
+      "finance.invoices.billing_ref"
+    ],
+    [
+      "inventory.stock_items.sku",
+      "ecommerce.products.sku"
+    ],
+    [
+      "inventory.stock_items.sku",
+      "pos.articles.sku"
+    ],
+    [
+      "inventory.stock_items.item_ref",
+      "finance.invoice_lines.item_ref"
+    ],
+    [
+      "inventory.stock_items.item_ref",
+      "finance.credit_note_lines.item_ref"
+    ],
+    [
+      "inventory.stock_items.item_ref",
+      "finance.item_costs.item_ref"
+    ]
+  ]
+}

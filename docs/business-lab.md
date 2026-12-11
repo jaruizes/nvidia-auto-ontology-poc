@@ -119,3 +119,7 @@ El Business Lab conserva el proyecto Compose original de datos (nombre derivado 
 Si DataGrip devuelve connection refused, comprobar docker ps y make lab-status. Si falla autenticación, revisar las credenciales del volumen existente. Si NVIDIA no descubre tablas, verificar el rol lector, conexión y logs. No eliminar volúmenes para solucionar un problema de puerto.
 
 Validación pendiente: arranque Docker real, reinicio con datos modificados, consulta y exportación en NVIDIA v1.3.0. No se han ejecutado estas pruebas en el entorno de autoría.
+
+## Business Workspace
+
+`make workspace-start` arranca la aplicación local en 14200 y aplica una migración aditiva de soporte. `make knowledge-plan` y `make knowledge-enrich` permiten revisar y aplicar conocimiento curado. Ver [guía](enrichment-workspace.md). Los datos persistentes no se regeneran.

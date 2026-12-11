@@ -144,3 +144,7 @@ El [Business Lab](business-lab.md) reutiliza el despliegue original y mantiene P
 ## 8. Knowledge Value Benchmark
 
 La siguiente fase compara diferentes representaciones de conocimiento con 50 preguntas y el mismo agente de referencia, además del agente nativo NVIDIA. Ver [guía del benchmark](knowledge-value-benchmark.md). Los entornos kv-* son independientes del Business Lab y de los experimentos mm-*.
+
+## Enriquecimiento y aplicaciones vivas
+
+Ver [Enrichment and Business Workspace](enrichment-workspace.md): contrato curado versionado, APIs NVIDIA, benchmark enriquecido y aplicaciones operacionales y analíticas sobre el Business Lab.
