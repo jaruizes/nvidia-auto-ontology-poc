@@ -5,3 +5,5 @@ __pycache__/
 /infrastructure/auto-ontology.env
 
 /lab/exports/
+
+/lab/knowledge/

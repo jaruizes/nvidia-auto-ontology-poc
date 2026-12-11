@@ -11,7 +11,7 @@ from dashboard_report import report
 import sqlglot
 from sqlglot import exp
 import yaml
-STRATEGIES=("raw","documented","semantic-layer","ossie","ontology")
+STRATEGIES=("raw","documented","semantic-layer","ossie","ontology","enriched")
 RESULTS=ROOT/"benchmarks/results"
 CASES=json.loads((ROOT/"benchmarks/cases.json").read_text())
 def save(path,data):
@@ -61,8 +61,8 @@ def main():
     if a.limit: selected=selected[:a.limit]
     strategies=list(STRATEGIES) if a.strategy=="all" else [a.strategy]
     # Native discovery must see only the original six schemas, never semantic views.
-    strategies.sort(key=lambda s: ("ontology","raw","documented","ossie","semantic-layer").index(s))
-    need_ontology=any(s in ("ontology","ossie") for s in strategies)
+    strategies.sort(key=lambda s: ("ontology","raw","documented","ossie","enriched","semantic-layer").index(s))
+    need_ontology=any(s in ("ontology","ossie","enriched") for s in strategies)
     if need_ontology:
         command("git","submodule","update","--init","--recursive")
         if command("git","-C",str(UP),"rev-parse","HEAD",capture=True).strip()!=PIN: raise RuntimeError("Unexpected NVIDIA revision")
@@ -89,12 +89,16 @@ def main():
                 # All native/Ossie queries have finished; prevent subsequent ingestion.
                 if need_ontology: lab.compose(False,"stop","ingestion-service","auto-ontology")
                 lab.compose(True,"exec","-T","postgres","psql","-X","-v","ON_ERROR_STOP=1","-U","novaretail","-d","novaretail","--single-transaction",stdin=(ROOT/"benchmarks/semantic_layer/views.sql").read_text())
-            context=None if strategy=="ontology" else build(strategy,out/"ontology.zip")
+            if strategy=="enriched":
+                sys.path.insert(0,str(ROOT/"enrichment"))
+                from adapter import apply
+                apply(lab,True,out/"enrichment")
+            context=None if strategy in ("ontology","enriched") else build(strategy,out/"ontology.zip")
             for c in selected:
                 row={"id":c["id"],"category":c["category"],"question":c["question"],"holdout":c["holdout"],"strategy":strategy,"expected":expected.get(c["id"]),"usage":None}
                 start=time.monotonic()
                 try:
-                    if strategy=="ontology":
+                    if strategy in ("ontology","enriched"):
                         answer=native(lab,c["question"])
                     else:
                         plan,usage=ref.ask(c["question"],context)
