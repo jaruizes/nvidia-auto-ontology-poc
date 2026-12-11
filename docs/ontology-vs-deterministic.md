@@ -122,3 +122,7 @@ Para CRUD, reporting fijo y métricas conocidas, preferir mecanismos determinist
 ## 11. Prueba práctica en Business Lab
 
 El [entorno permanente](business-lab.md) permite lanzar una consulta SQL independiente en DataGrip y una pregunta equivalente mediante `make lab-ask QUESTION="What was our net revenue in November 2026?"`. El resultado incluye el SQL generado y sus filas. Ambos caminos utilizan la misma base operacional, pero la consulta Gold SQL permanece fuera del contexto del agente. Evitar escrituras concurrentes si se quiere comparar exactamente el mismo estado de datos.
+
+## 12. Benchmark implementado
+
+[Knowledge Value Benchmark](knowledge-value-benchmark.md) incorpora los escenarios raw, documented, semantic-layer, Ossie y NVIDIA nativo. La ontología enriquecida se incorporará en la siguiente iteración. El resultado depende de las ejecuciones, no de una hipótesis asumida.

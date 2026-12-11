@@ -70,3 +70,14 @@ DATA_SCALE=1–10. Default 2,500 customers, 15,000 orders, 35,000 tickets, 2,500
 ## Lifecycle and safety
 
 `make lab-stop` removes containers without deleting volumes. `make lab-start` resumes data and native semantic store. `make data-seed` is a destructive explicit rebuild of the six schemas; never run it on a lab with changes you intend to retain. No public database ports. Never commit env files, exported sensitive data or native dumps. The operational apps and cognitive API are future phases, not included yet.
+
+## Knowledge Value Benchmark
+Compare the same reference LLM with raw schema, business documentation, traditional SQL semantic views and portable Ossie context, plus the native NVIDIA agent. 50 questions, isolated kv-* deployment, SQL evidence and offline dashboard. The enriched ontology is deferred to PR8.
+```sh
+export NVIDIA_API_KEY="nvapi-..."
+make benchmark-test
+make benchmark-all BENCHMARK_ARGS="--limit 2"
+make benchmark-all
+open benchmarks/results/dashboard.html
+```
+See [Knowledge Value Benchmark](docs/knowledge-value-benchmark.md). No changes to the persistent Business Lab.

@@ -140,3 +140,7 @@ El coste y los tokens no se inventan: todavía no se dispone de telemetría fiab
 ## 7. Entorno permanente frente al laboratorio experimental
 
 El [Business Lab](business-lab.md) reutiliza el despliegue original y mantiene PostgreSQL operacional y Semantic Store entre sesiones. `make lab-start` carga datos solo cuando la base está vacía; `make lab-stop` conserva volúmenes. NVIDIA escucha en 3000, los datos operacionales en 5434 y el almacén semántico en 5436. Los experimentos mm-* siguen siendo independientes. Las futuras aplicaciones operacionales y cognitivas compartirán el origen de datos del Business Lab, no el de una ejecución experimental. La consulta SQL desde DataGrip y `make lab-ask` permiten comparar ambos caminos sobre la misma base viva.
+
+## 8. Knowledge Value Benchmark
+
+La siguiente fase compara diferentes representaciones de conocimiento con 50 preguntas y el mismo agente de referencia, además del agente nativo NVIDIA. Ver [guía del benchmark](knowledge-value-benchmark.md). Los entornos kv-* son independientes del Business Lab y de los experimentos mm-*.

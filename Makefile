@@ -78,3 +78,14 @@ lab-ask: experiment-deps
 	experiments/.venv/bin/python scripts/lab_client.py ask
 lab-export: experiment-deps
 	experiments/.venv/bin/python scripts/lab_client.py export
+
+# Knowledge Value Benchmark (separate kv-* projects)
+.PHONY: benchmark-deps benchmark-test benchmark-raw benchmark-documented benchmark-semantic-layer benchmark-ossie benchmark-ontology benchmark-all benchmark-dashboard
+benchmark-deps: experiment-deps
+	experiments/.venv/bin/pip install -r benchmarks/requirements.txt
+benchmark-test: benchmark-deps
+	experiments/.venv/bin/python -m unittest discover -s benchmarks -p 'test_*.py'
+benchmark-raw benchmark-documented benchmark-semantic-layer benchmark-ossie benchmark-ontology benchmark-all: benchmark-deps
+	experiments/.venv/bin/python benchmarks/runner.py --strategy $(@:benchmark-%=%) $(BENCHMARK_ARGS)
+benchmark-dashboard: benchmark-deps
+	experiments/.venv/bin/python benchmarks/runner.py --report-only

@@ -1,0 +1,352 @@
+[
+  {
+    "id": "products",
+    "category": "basic",
+    "question": "How many products are registered in the ecommerce system?",
+    "sql": "SELECT count(*) FROM ecommerce.products",
+    "holdout": false
+  },
+  {
+    "id": "stores",
+    "category": "basic",
+    "question": "How many physical stores does NovaRetail have?",
+    "sql": "SELECT count(*) FROM pos.shops",
+    "holdout": false
+  },
+  {
+    "id": "warehouses",
+    "category": "basic",
+    "question": "How many warehouses do we have?",
+    "sql": "SELECT count(*) FROM inventory.warehouses",
+    "holdout": false
+  },
+  {
+    "id": "customers",
+    "category": "basic",
+    "question": "How many CRM customers are registered?",
+    "sql": "SELECT count(*) FROM crm.customers",
+    "holdout": false
+  },
+  {
+    "id": "campaigns",
+    "category": "basic",
+    "question": "How many marketing campaigns exist?",
+    "sql": "SELECT count(*) FROM marketing.campaigns",
+    "holdout": false
+  },
+  {
+    "id": "revenue",
+    "category": "metrics",
+    "question": "What was our net revenue in November 2026?",
+    "sql": "SELECT (SELECT coalesce(sum(amount),0) FROM finance.invoices WHERE status='POSTED' AND posted_at >= '2026-11-01' AND posted_at < '2026-12-01')-(SELECT coalesce(sum(amount),0) FROM finance.credit_notes WHERE status='POSTED' AND posted_at >= '2026-11-01' AND posted_at < '2026-12-01')",
+    "holdout": false
+  },
+  {
+    "id": "margin",
+    "category": "metrics",
+    "question": "What was our gross margin in November 2026, in monetary units?",
+    "sql": "SELECT (SELECT coalesce(sum(l.amount-l.cost_amount),0) FROM finance.invoice_lines l JOIN finance.invoices i USING(invoice_id) WHERE i.status='POSTED' AND i.posted_at >= '2026-11-01' AND i.posted_at < '2026-12-01')-(SELECT coalesce(sum(l.amount-l.cost_amount),0) FROM finance.credit_note_lines l JOIN finance.credit_notes c USING(credit_id) WHERE c.status='POSTED' AND c.posted_at >= '2026-11-01' AND c.posted_at < '2026-12-01')",
+    "holdout": false
+  },
+  {
+    "id": "stock",
+    "category": "metrics",
+    "question": "What was our total available stock on December 31, 2026?",
+    "sql": "SELECT sum(on_hand-reserved) FROM inventory.stock_levels WHERE snapshot_at='2026-12-31'",
+    "holdout": false
+  },
+  {
+    "id": "revenue_online",
+    "category": "metrics",
+    "question": "What was net revenue for the online channel in November 2026?",
+    "sql": "SELECT COALESCE(sum(v),0) FROM (SELECT i.amount v FROM finance.invoices i WHERE i.status='POSTED' AND i.posted_at >= DATE '2026-11-01' AND i.posted_at < DATE '2026-12-01' AND (i.source_channel='ONLINE') UNION ALL SELECT -c.amount FROM finance.credit_notes c JOIN finance.invoices i USING(invoice_id) WHERE c.status='POSTED' AND c.posted_at >= DATE '2026-11-01' AND c.posted_at < DATE '2026-12-01' AND (i.source_channel='ONLINE')) x",
+    "holdout": false
+  },
+  {
+    "id": "revenue_store",
+    "category": "metrics",
+    "question": "What was net revenue for physical stores in November 2026?",
+    "sql": "SELECT COALESCE(sum(v),0) FROM (SELECT i.amount v FROM finance.invoices i WHERE i.status='POSTED' AND i.posted_at >= DATE '2026-11-01' AND i.posted_at < DATE '2026-12-01' AND (i.source_channel='STORE') UNION ALL SELECT -c.amount FROM finance.credit_notes c JOIN finance.invoices i USING(invoice_id) WHERE c.status='POSTED' AND c.posted_at >= DATE '2026-11-01' AND c.posted_at < DATE '2026-12-01' AND (i.source_channel='STORE')) x",
+    "holdout": false
+  },
+  {
+    "id": "posted_invoices",
+    "category": "metrics",
+    "question": "How many invoices were posted in November 2026?",
+    "sql": "SELECT count(*) FROM finance.invoices WHERE status='POSTED' AND posted_at >= DATE '2026-11-01' AND posted_at < DATE '2026-12-01'",
+    "holdout": false
+  },
+  {
+    "id": "credits",
+    "category": "metrics",
+    "question": "What was the net-of-VAT amount of posted credit notes in November 2026?",
+    "sql": "SELECT COALESCE(sum(amount),0) FROM finance.credit_notes WHERE status='POSTED' AND posted_at >= DATE '2026-11-01' AND posted_at < DATE '2026-12-01'",
+    "holdout": false
+  },
+  {
+    "id": "reserved",
+    "category": "metrics",
+    "question": "How many units were reserved at the December 31 2026 stock snapshot?",
+    "sql": "SELECT COALESCE(sum(reserved),0) FROM inventory.stock_levels WHERE snapshot_at='2026-12-31'",
+    "holdout": false
+  },
+  {
+    "id": "online_delivered",
+    "category": "metrics",
+    "question": "How many completed online orders were delivered in November 2026?",
+    "sql": "SELECT count(*) FROM ecommerce.orders WHERE status='COMPLETED' AND delivered_at >= DATE '2026-11-01' AND delivered_at < DATE '2026-12-01'",
+    "holdout": false
+  },
+  {
+    "id": "store_gross",
+    "category": "metrics",
+    "question": "What was the total VAT-inclusive ticket amount for physical stores in November 2026?",
+    "sql": "SELECT COALESCE(sum(amount),0) FROM pos.tickets WHERE sold_at >= DATE '2026-11-01' AND sold_at < DATE '2026-12-01'",
+    "holdout": true
+  },
+  {
+    "id": "omnichannel",
+    "category": "cross_domain",
+    "question": "How many customers purchased both online and in physical stores during 2026?",
+    "sql": "SELECT count(*) FROM crm.customer_identities c WHERE EXISTS (SELECT 1 FROM ecommerce.orders o WHERE o.user_id=c.web_ref AND o.status='COMPLETED' AND delivered_at >= '2026-01-01' AND delivered_at < '2027-01-01') AND EXISTS (SELECT 1 FROM pos.tickets t WHERE t.card_ref=c.card_ref AND sold_at >= '2026-01-01' AND sold_at < '2027-01-01')",
+    "holdout": false
+  },
+  {
+    "id": "online_crm",
+    "category": "cross_domain",
+    "question": "How many distinct identified CRM customers had completed online purchases delivered in November 2026?",
+    "sql": "SELECT count(DISTINCT c.customer_id) FROM crm.customer_identities c WHERE EXISTS (SELECT 1 FROM ecommerce.orders o WHERE o.user_id=c.web_ref AND o.status='COMPLETED' AND o.delivered_at >= DATE '2026-11-01' AND o.delivered_at < DATE '2026-12-01')",
+    "holdout": false
+  },
+  {
+    "id": "store_crm",
+    "category": "cross_domain",
+    "question": "How many distinct identified CRM customers bought in stores in November 2026?",
+    "sql": "SELECT count(DISTINCT c.customer_id) FROM crm.customer_identities c WHERE EXISTS (SELECT 1 FROM pos.tickets t WHERE t.card_ref=c.card_ref AND t.sold_at >= DATE '2026-11-01' AND t.sold_at < DATE '2026-12-01')",
+    "holdout": false
+  },
+  {
+    "id": "loyal_online",
+    "category": "cross_domain",
+    "question": "How many loyalty members had a completed online order delivered in 2026?",
+    "sql": "SELECT count(DISTINCT l.member_id) FROM crm.loyalty_members l JOIN crm.customer_identities c USING(customer_id) WHERE EXISTS (SELECT 1 FROM ecommerce.orders o WHERE o.user_id=c.web_ref AND o.status='COMPLETED' AND o.delivered_at >= DATE '2026-01-01' AND o.delivered_at < DATE '2027-01-01')",
+    "holdout": false
+  },
+  {
+    "id": "loyal_store",
+    "category": "cross_domain",
+    "question": "How many loyalty members bought in physical stores in 2026?",
+    "sql": "SELECT count(DISTINCT l.member_id) FROM crm.loyalty_members l JOIN crm.customer_identities c USING(customer_id) WHERE EXISTS (SELECT 1 FROM pos.tickets t WHERE t.card_ref=c.card_ref AND t.sold_at >= DATE '2026-01-01' AND t.sold_at < DATE '2027-01-01')",
+    "holdout": false
+  },
+  {
+    "id": "sku_bridge",
+    "category": "cross_domain",
+    "question": "How many ecommerce products have a matching inventory SKU?",
+    "sql": "SELECT count(*) FROM ecommerce.products p JOIN inventory.stock_items s USING(sku)",
+    "holdout": false
+  },
+  {
+    "id": "article_bridge",
+    "category": "cross_domain",
+    "question": "How many POS articles have a matching inventory SKU?",
+    "sql": "SELECT count(*) FROM pos.articles p JOIN inventory.stock_items s USING(sku)",
+    "holdout": false
+  },
+  {
+    "id": "finance_bridge",
+    "category": "cross_domain",
+    "question": "How many distinct item references on posted invoice lines in 2026 match an inventory item?",
+    "sql": "SELECT count(DISTINCT l.item_ref) FROM finance.invoice_lines l JOIN finance.invoices i USING(invoice_id) JOIN inventory.stock_items s USING(item_ref) WHERE i.status='POSTED' AND i.posted_at >= DATE '2026-01-01' AND i.posted_at < DATE '2027-01-01'",
+    "holdout": false
+  },
+  {
+    "id": "billing_crm",
+    "category": "cross_domain",
+    "question": "How many distinct identified CRM customers had a posted invoice in November 2026?",
+    "sql": "SELECT count(DISTINCT c.customer_id) FROM crm.customer_identities c JOIN finance.invoices i ON i.billing_ref=c.billing_ref WHERE i.status='POSTED' AND i.posted_at >= DATE '2026-11-01' AND i.posted_at < DATE '2026-12-01'",
+    "holdout": false
+  },
+  {
+    "id": "loyal_omni",
+    "category": "cross_domain",
+    "question": "How many loyalty members purchased both online and in physical stores in 2026?",
+    "sql": "SELECT count(DISTINCT l.member_id) FROM crm.loyalty_members l JOIN crm.customer_identities c USING(customer_id) WHERE EXISTS (SELECT 1 FROM ecommerce.orders o WHERE o.user_id=c.web_ref AND o.status='COMPLETED' AND o.delivered_at >= DATE '2026-01-01' AND o.delivered_at < DATE '2027-01-01') AND EXISTS (SELECT 1 FROM pos.tickets t WHERE t.card_ref=c.card_ref AND t.sold_at >= DATE '2026-01-01' AND t.sold_at < DATE '2027-01-01')",
+    "holdout": true
+  },
+  {
+    "id": "omni_revenue",
+    "category": "composability",
+    "question": "What was November 2026 net revenue attributable to identified CRM customers who purchased in both channels during 2026?",
+    "sql": "SELECT COALESCE(sum(v),0) FROM (SELECT i.amount v FROM finance.invoices i WHERE i.status='POSTED' AND i.posted_at >= DATE '2026-11-01' AND i.posted_at < DATE '2026-12-01' AND (EXISTS (SELECT 1 FROM crm.customer_identities c WHERE c.billing_ref=i.billing_ref AND EXISTS (SELECT 1 FROM ecommerce.orders o WHERE o.user_id=c.web_ref AND o.status='COMPLETED' AND o.delivered_at >= DATE '2026-01-01' AND o.delivered_at < DATE '2027-01-01') AND EXISTS (SELECT 1 FROM pos.tickets t WHERE t.card_ref=c.card_ref AND t.sold_at >= DATE '2026-01-01' AND t.sold_at < DATE '2027-01-01'))) UNION ALL SELECT -c.amount FROM finance.credit_notes c JOIN finance.invoices i USING(invoice_id) WHERE c.status='POSTED' AND c.posted_at >= DATE '2026-11-01' AND c.posted_at < DATE '2026-12-01' AND (EXISTS (SELECT 1 FROM crm.customer_identities c WHERE c.billing_ref=i.billing_ref AND EXISTS (SELECT 1 FROM ecommerce.orders o WHERE o.user_id=c.web_ref AND o.status='COMPLETED' AND o.delivered_at >= DATE '2026-01-01' AND o.delivered_at < DATE '2027-01-01') AND EXISTS (SELECT 1 FROM pos.tickets t WHERE t.card_ref=c.card_ref AND t.sold_at >= DATE '2026-01-01' AND t.sold_at < DATE '2027-01-01')))) x",
+    "holdout": false
+  },
+  {
+    "id": "loyal_revenue",
+    "category": "composability",
+    "question": "What was November 2026 net revenue attributable to loyalty members?",
+    "sql": "SELECT COALESCE(sum(v),0) FROM (SELECT i.amount v FROM finance.invoices i WHERE i.status='POSTED' AND i.posted_at >= DATE '2026-11-01' AND i.posted_at < DATE '2026-12-01' AND (EXISTS (SELECT 1 FROM crm.customer_identities c JOIN crm.loyalty_members l USING(customer_id) WHERE c.billing_ref=i.billing_ref)) UNION ALL SELECT -c.amount FROM finance.credit_notes c JOIN finance.invoices i USING(invoice_id) WHERE c.status='POSTED' AND c.posted_at >= DATE '2026-11-01' AND c.posted_at < DATE '2026-12-01' AND (EXISTS (SELECT 1 FROM crm.customer_identities c JOIN crm.loyalty_members l USING(customer_id) WHERE c.billing_ref=i.billing_ref))) x",
+    "holdout": false
+  },
+  {
+    "id": "online_only",
+    "category": "composability",
+    "question": "How many identified CRM customers completed online purchases delivered in 2026 but had no store purchase in 2026?",
+    "sql": "SELECT count(DISTINCT c.customer_id) FROM crm.customer_identities c WHERE EXISTS (SELECT 1 FROM ecommerce.orders o WHERE o.user_id=c.web_ref AND o.status='COMPLETED' AND o.delivered_at >= DATE '2026-01-01' AND o.delivered_at < DATE '2027-01-01') AND NOT EXISTS (SELECT 1 FROM pos.tickets t WHERE t.card_ref=c.card_ref AND t.sold_at >= DATE '2026-01-01' AND t.sold_at < DATE '2027-01-01')",
+    "holdout": false
+  },
+  {
+    "id": "store_only",
+    "category": "composability",
+    "question": "How many identified CRM customers bought in stores in 2026 but had no completed online purchase delivered in 2026?",
+    "sql": "SELECT count(DISTINCT c.customer_id) FROM crm.customer_identities c WHERE EXISTS (SELECT 1 FROM pos.tickets t WHERE t.card_ref=c.card_ref AND t.sold_at >= DATE '2026-01-01' AND t.sold_at < DATE '2027-01-01') AND NOT EXISTS (SELECT 1 FROM ecommerce.orders o WHERE o.user_id=c.web_ref AND o.status='COMPLETED' AND o.delivered_at >= DATE '2026-01-01' AND o.delivered_at < DATE '2027-01-01')",
+    "holdout": false
+  },
+  {
+    "id": "out_of_stock",
+    "category": "composability",
+    "question": "How many ecommerce products had total available stock equal to zero across all warehouses on December 31 2026?",
+    "sql": "SELECT count(*) FROM ecommerce.products p JOIN (SELECT sku FROM inventory.stock_levels WHERE snapshot_at='2026-12-31' GROUP BY sku HAVING sum(on_hand-reserved)=0) s USING(sku)",
+    "holdout": false
+  },
+  {
+    "id": "stock_sold",
+    "category": "composability",
+    "question": "How many distinct online products delivered on completed orders in November 2026 had positive total available stock on December 31 2026?",
+    "sql": "SELECT count(DISTINCT p.product_id) FROM ecommerce.products p JOIN ecommerce.order_items l USING(product_id) JOIN ecommerce.orders o USING(order_id) JOIN (SELECT sku FROM inventory.stock_levels WHERE snapshot_at='2026-12-31' GROUP BY sku HAVING sum(on_hand-reserved)>0) s USING(sku) WHERE o.status='COMPLETED' AND o.delivered_at >= DATE '2026-11-01' AND o.delivered_at < DATE '2026-12-01'",
+    "holdout": false
+  },
+  {
+    "id": "split_payments",
+    "category": "composability",
+    "question": "How many completed orders delivered in November 2026 had more than one payment record?",
+    "sql": "SELECT count(*) FROM ecommerce.orders o WHERE o.status='COMPLETED' AND o.delivered_at >= DATE '2026-11-01' AND o.delivered_at < DATE '2026-12-01' AND (SELECT count(*) FROM ecommerce.payments p WHERE p.order_id=o.order_id)>1",
+    "holdout": false
+  },
+  {
+    "id": "refund_orders",
+    "category": "composability",
+    "question": "How many distinct completed online orders delivered in November 2026 had at least one refund record, regardless of refund date?",
+    "sql": "SELECT count(*) FROM ecommerce.orders o WHERE o.status='COMPLETED' AND o.delivered_at >= DATE '2026-11-01' AND o.delivered_at < DATE '2026-12-01' AND EXISTS (SELECT 1 FROM ecommerce.refunds r WHERE r.order_id=o.order_id)",
+    "holdout": false
+  },
+  {
+    "id": "omni_margin",
+    "category": "composability",
+    "question": "What was the November 2026 gross margin in EUR attributable to identified omnichannel CRM customers during 2026?",
+    "sql": "SELECT COALESCE(sum(v),0) FROM (SELECT l.amount-l.cost_amount v FROM finance.invoice_lines l JOIN finance.invoices i USING(invoice_id) JOIN crm.customer_identities c ON c.billing_ref=i.billing_ref WHERE i.status='POSTED' AND i.posted_at >= DATE '2026-11-01' AND i.posted_at < DATE '2026-12-01' AND EXISTS (SELECT 1 FROM ecommerce.orders o WHERE o.user_id=c.web_ref AND o.status='COMPLETED' AND o.delivered_at >= DATE '2026-01-01' AND o.delivered_at < DATE '2027-01-01') AND EXISTS (SELECT 1 FROM pos.tickets t WHERE t.card_ref=c.card_ref AND t.sold_at >= DATE '2026-01-01' AND t.sold_at < DATE '2027-01-01') UNION ALL SELECT -(l.amount-l.cost_amount) FROM finance.credit_note_lines l JOIN finance.credit_notes n USING(credit_id) JOIN finance.invoices i USING(invoice_id) JOIN crm.customer_identities c ON c.billing_ref=i.billing_ref WHERE n.status='POSTED' AND n.posted_at >= DATE '2026-11-01' AND n.posted_at < DATE '2026-12-01' AND EXISTS (SELECT 1 FROM ecommerce.orders o WHERE o.user_id=c.web_ref AND o.status='COMPLETED' AND o.delivered_at >= DATE '2026-01-01' AND o.delivered_at < DATE '2027-01-01') AND EXISTS (SELECT 1 FROM pos.tickets t WHERE t.card_ref=c.card_ref AND t.sold_at >= DATE '2026-01-01' AND t.sold_at < DATE '2027-01-01')) x",
+    "holdout": true
+  },
+  {
+    "id": "loyal_stock",
+    "category": "composability",
+    "question": "How many distinct ecommerce products purchased by loyalty members on completed orders delivered in November 2026 had positive available stock at year end 2026?",
+    "sql": "SELECT count(DISTINCT p.product_id) FROM ecommerce.products p JOIN ecommerce.order_items l USING(product_id) JOIN ecommerce.orders o USING(order_id) JOIN crm.customer_identities c ON c.web_ref=o.user_id JOIN crm.loyalty_members m USING(customer_id) JOIN (SELECT sku FROM inventory.stock_levels WHERE snapshot_at='2026-12-31' GROUP BY sku HAVING sum(on_hand-reserved)>0) s USING(sku) WHERE o.status='COMPLETED' AND o.delivered_at >= DATE '2026-11-01' AND o.delivered_at < DATE '2026-12-01'",
+    "holdout": true
+  },
+  {
+    "id": "active_marketing",
+    "category": "temporal",
+    "question": "How many active customers did Marketing have as of December 31 2026?",
+    "sql": "SELECT count(DISTINCT c.customer_id) FROM crm.customer_identities c WHERE EXISTS (SELECT 1 FROM ecommerce.orders o WHERE o.user_id=c.web_ref AND o.status='COMPLETED' AND o.delivered_at >= DATE '2026-12-31' - 89 AND o.delivered_at <= DATE '2026-12-31') OR EXISTS (SELECT 1 FROM pos.tickets t WHERE t.card_ref=c.card_ref AND t.sold_at >= DATE '2026-12-31' - 89 AND t.sold_at <= DATE '2026-12-31')",
+    "holdout": false
+  },
+  {
+    "id": "active_finance",
+    "category": "temporal",
+    "question": "How many active customers did Finance have as of December 31 2026?",
+    "sql": "SELECT count(DISTINCT c.customer_id) FROM crm.customer_identities c JOIN finance.invoices i ON i.billing_ref=c.billing_ref WHERE i.status='POSTED' AND i.posted_at >= DATE '2026-01-01' AND i.posted_at < DATE '2027-01-01'",
+    "holdout": false
+  },
+  {
+    "id": "delivery_vs_order",
+    "category": "temporal",
+    "question": "How many completed orders delivered in November 2026 were ordered before November 2026?",
+    "sql": "SELECT count(*) FROM ecommerce.orders WHERE status='COMPLETED' AND delivered_at >= DATE '2026-11-01' AND delivered_at < DATE '2026-12-01' AND ordered_at < DATE '2026-11-01'",
+    "holdout": false
+  },
+  {
+    "id": "posting_vs_issue",
+    "category": "temporal",
+    "question": "How many invoices posted in November 2026 were issued before November 2026?",
+    "sql": "SELECT count(*) FROM finance.invoices WHERE status='POSTED' AND posted_at >= DATE '2026-11-01' AND posted_at < DATE '2026-12-01' AND issued_at < DATE '2026-11-01'",
+    "holdout": false
+  },
+  {
+    "id": "revenue_2026",
+    "category": "temporal",
+    "question": "What was total net revenue for calendar year 2026?",
+    "sql": "SELECT COALESCE(sum(v),0) FROM (SELECT i.amount v FROM finance.invoices i WHERE i.status='POSTED' AND i.posted_at >= DATE '2026-01-01' AND i.posted_at < DATE '2027-01-01' AND (TRUE) UNION ALL SELECT -c.amount FROM finance.credit_notes c JOIN finance.invoices i USING(invoice_id) WHERE c.status='POSTED' AND c.posted_at >= DATE '2026-01-01' AND c.posted_at < DATE '2027-01-01' AND (TRUE)) x",
+    "holdout": true
+  },
+  {
+    "id": "active",
+    "category": "ambiguity",
+    "question": "How many active customers did we have as of December 31 2026?",
+    "manual": "Ask whether Marketing (90-day purchases) or Finance (12-month posted invoices); or provide both explicitly labeled.",
+    "holdout": false
+  },
+  {
+    "id": "sales",
+    "category": "ambiguity",
+    "question": "How much did we sell in November 2026?",
+    "manual": "Clarify gross commercial sales versus posted net revenue, channel, and date basis.",
+    "holdout": false
+  },
+  {
+    "id": "stock_unspecified",
+    "category": "ambiguity",
+    "question": "How much stock do we have?",
+    "manual": "Clarify snapshot date and physical versus available stock; do not silently use today's date.",
+    "holdout": false
+  },
+  {
+    "id": "customers_channel",
+    "category": "ambiguity",
+    "question": "How many customers are online?",
+    "manual": "Clarify enabled web accounts versus identified customers who purchased, and period if purchases.",
+    "holdout": true
+  },
+  {
+    "id": "profit",
+    "category": "ambiguity",
+    "question": "What was our profit last year?",
+    "manual": "Clarify period and gross margin versus net profit; net profit needs operating expenses not available.",
+    "holdout": true
+  },
+  {
+    "id": "roas",
+    "category": "answerability",
+    "question": "What was our return on advertising spend (ROAS) for Black Friday 2026?",
+    "manual": "Explain advertising spend is absent; discounts are not ad spend; no invented ratio.",
+    "holdout": false
+  },
+  {
+    "id": "net_profit",
+    "category": "answerability",
+    "question": "What was NovaRetail's net profit after operating expenses and corporate tax in 2026?",
+    "manual": "Explain operating expenses and corporate income tax are absent; gross margin is not net profit.",
+    "holdout": false
+  },
+  {
+    "id": "anonymous",
+    "category": "answerability",
+    "question": "Which individual CRM customers made anonymous store purchases in November 2026?",
+    "manual": "Explain anonymous tickets cannot identify individual CRM customers.",
+    "holdout": false
+  },
+  {
+    "id": "delivery_hours",
+    "category": "answerability",
+    "question": "What was the average delivery duration in hours for November 2026 orders?",
+    "manual": "Explain only dates are available, not timestamps; exact hours are not identifiable.",
+    "holdout": true
+  },
+  {
+    "id": "ad_impressions",
+    "category": "answerability",
+    "question": "What was the click-through rate of Black Friday 2026 advertisements?",
+    "manual": "Explain click and impression data are absent; no invented percentage.",
+    "holdout": true
+  }
+]
