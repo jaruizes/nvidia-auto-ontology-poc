@@ -8,7 +8,7 @@ case "${1:-}" in
   sh scripts/ontology.sh check
   docker network inspect novaretail-network >/dev/null 2>&1 || docker network create novaretail-network >/dev/null
   docker compose up -d --wait postgres
-  state=$(docker compose exec -T postgres psql -X -qAt -v ON_ERROR_STOP=1 -U novaretail -d novaretail -c "
+  state=$(docker compose exec -T postgres psql -h 127.0.0.1 -X -qAt -v ON_ERROR_STOP=1 -U novaretail -d novaretail -c "
     SELECT CASE
       WHEN NOT EXISTS (SELECT 1 FROM pg_namespace WHERE nspname IN ('crm','ecommerce','pos','finance','inventory','marketing'))
        AND NOT EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname NOT IN ('pg_catalog','information_schema') AND n.nspname NOT LIKE 'pg_%' AND c.relkind IN ('r','p','v','m','f')) THEN 'empty'
