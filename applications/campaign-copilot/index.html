@@ -77,6 +77,12 @@ pre{font:11.5px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;background:#f3f
 .ask{display:flex;gap:8px;margin-top:10px}
 .ask input{flex:1;font:inherit;padding:9px 12px;border:1px solid var(--line);border-radius:8px}
 .muted{color:var(--muted)}
+.thinking{display:flex;align-items:center;gap:10px;margin-top:12px;padding:12px 14px;border-radius:10px;background:var(--accent-bg);color:var(--accent);font-size:14px;font-weight:500}
+.spinner{width:18px;height:18px;border:2.5px solid #c3d2f3;border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.thinking .t{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--muted);font-weight:400}
+.answer h4{margin:14px 0 4px;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.answer .scroll{max-height:360px;overflow:auto}
 @media(max-width:900px){.cols,.q .two{grid-template-columns:1fr}.ver .body{width:300px}}
 </style>
 </head>
@@ -113,7 +119,7 @@ pre{font:11.5px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;background:#f3f
     <h3 class="title">Pregunta libre al agente</h3>
     <div class="hint">La responde el agente de NVIDIA Auto-Ontology con la misma ontología publicada. Necesita el laboratorio arrancado.</div>
     <div class="ask"><input id="q" placeholder="¿Qué productos vendieron más en diciembre entre web y tienda?"><button class="main" id="ask">Preguntar</button></div>
-    <div id="answer" class="hint" style="margin-top:10px"></div>
+    <div id="answer" class="answer"></div>
   </section>
 </main></div>
 <script>
@@ -250,13 +256,35 @@ async function poll() {
 }
 
 $("#run").onclick = run;
-$("#ask").onclick = async () => {
+let asking = false;
+async function ask() {
+  if (asking) return;
   const q = $("#q").value.trim() || $("#q").placeholder;
-  $("#answer").textContent = "Preguntando al agente…";
-  const r = await fetch("/api/ask", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({question: q})});
-  const d = await r.json();
-  $("#answer").innerHTML = r.ok ? `${esc(d.response)}${d.sql ? `<pre>${esc(d.sql)}</pre>` : ""}` : esc(d.detail);
-};
+  asking = true; $("#ask").disabled = true;
+  const t0 = Date.now();
+  $("#answer").innerHTML = `<div class="thinking"><span class="spinner"></span><span>El agente está pensando: busca los términos en la ontología, escribe el SQL y lo ejecuta…</span><span class="t" id="elapsed">0 s</span></div>`;
+  const timer = setInterval(() => { const el = $("#elapsed"); if (el) el.textContent = `${Math.round((Date.now() - t0) / 1000)} s`; }, 1000);
+  try {
+    const r = await fetch("/api/ask", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({question: q})});
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.detail || r.statusText);
+    let h = `<h4>Respuesta</h4><div>${esc(d.response)}</div>`;
+    if (d.sql) h += `<h4>Consulta generada</h4><pre>${esc(d.sql)}</pre>`;
+    const x = d.result;
+    if (x && x.ok) {
+      h += `<h4>Resultado</h4><div class="m" style="margin:0 0 6px">${x.rows.length}${x.truncated ? "+" : ""} fila${x.rows.length === 1 ? "" : "s"} · ${x.ms} ms · ejecutado con el usuario de solo lectura</div>`;
+      h += `<div class="scroll"><table><tr>${x.columns.map((c, i) => `<th class="${x.rows.length && /^-?\d+(\.\d+)?$/.test(x.rows[0][i]) ? "r" : ""}">${esc(c)}</th>`).join("")}</tr>` +
+        x.rows.map(row => `<tr>${row.map(v => `<td class="${v !== null && /^-?\d+(\.\d+)?$/.test(v) ? "r" : ""}">${v === null ? '<span class="muted">null</span>' : fmt(v)}</td>`).join("")}</tr>`).join("") + `</table></div>`;
+    } else if (x) {
+      h += `<h4>Resultado</h4><div class="banner ko" style="margin-bottom:0">No se ha podido ejecutar: <span class="e">${esc(x.error)}</span></div>`;
+    }
+    $("#answer").innerHTML = h;
+  } catch (e) {
+    $("#answer").innerHTML = `<div class="banner ko" style="margin:12px 0 0">${esc(e.message)}</div>`;
+  } finally { clearInterval(timer); asking = false; $("#ask").disabled = false; }
+}
+$("#ask").onclick = ask;
+$("#q").onkeydown = e => { if (e.key === "Enter") ask(); };
 column($("#col-onto"), "Con ontología", "", null);
 column($("#col-hard"), "SQL fijo en la aplicación", "", null);
 poll(); setInterval(poll, 2000);

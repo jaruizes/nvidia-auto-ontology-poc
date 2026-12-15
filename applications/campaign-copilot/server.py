@@ -296,5 +296,27 @@ def ask(q: Question):
     except Exception:  # noqa: BLE001
         raise HTTPException(503, "El agente necesita NVIDIA Auto-Ontology arrancado (make lab-start).") from None
     answer = c.ask(q.question)
-    return {"response": answer.get("response"), "sql": answer.get("sql_code")}
+    sql = answer.get("sql_code")
+    return {"response": answer.get("response"), "sql": sql, "result": run_agent_sql(sql) if sql else None}
+
+
+AGENT_MAX_ROWS = 200
+
+
+def run_agent_sql(sql):
+    """Ejecuta el SQL del agente con la conexión de solo lectura (ontology_reader) y un tiempo máximo."""
+    start = time.perf_counter()
+    try:
+        with connect() as conn, conn.cursor() as cur:
+            cur.execute("SET LOCAL statement_timeout = '15s'")
+            cur.execute(sql.strip().rstrip(";"))
+            if cur.description is None:
+                return {"ok": False, "error": "La sentencia no devuelve filas"}
+            columns = [d.name for d in cur.description]
+            rows = cur.fetchmany(AGENT_MAX_ROWS + 1)
+            conn.rollback()
+    except Exception as e:  # noqa: BLE001 - el fallo se muestra en pantalla
+        return {"ok": False, "error": str(e).splitlines()[0]}
+    return {"ok": True, "columns": columns, "rows": [[None if v is None else str(v) for v in r] for r in rows[:AGENT_MAX_ROWS]],
+            "truncated": len(rows) > AGENT_MAX_ROWS, "ms": round((time.perf_counter() - start) * 1000)}
 
