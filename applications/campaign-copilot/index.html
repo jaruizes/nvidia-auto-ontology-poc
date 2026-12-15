@@ -14,22 +14,32 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 header{background:var(--panel);border-bottom:1px solid var(--line)}
 .wrap{max-width:1240px;margin:0 auto;padding:0 24px}
-.top{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;padding:26px 0 20px;flex-wrap:wrap}
+.top{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:22px 0 18px;flex-wrap:wrap}
 .eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
-h1{font-size:28px;line-height:1.2;margin:4px 0 6px}
-.lead{color:var(--muted);max-width:700px;margin:0}
-.ver{border:1px solid var(--line);border-radius:12px;padding:12px 16px;min-width:300px;transition:box-shadow .4s,border-color .4s}
+h1{font-size:28px;line-height:1.2;margin:4px 0 0}
+.ver{position:relative;border:1px solid var(--line);border-radius:12px;min-width:280px;background:var(--panel);transition:box-shadow .4s,border-color .4s}
 .ver.flash{border-color:var(--yes);box-shadow:0 0 0 4px var(--yes-bg)}
-.ver b{font-size:22px}
-.ver small{display:block;color:var(--muted);font-size:13px}
+.ver summary{list-style:none;display:flex;align-items:center;gap:10px;padding:10px 14px;cursor:pointer}
+.ver summary::-webkit-details-marker{display:none}
+.ver summary small{color:var(--muted);font-size:13px}
+.ver summary b{font-size:20px;margin-left:auto}
+.ver summary .caret{color:var(--muted);transition:transform .2s}
+.ver[open] summary .caret{transform:rotate(180deg)}
+.ver .body{position:absolute;right:-1px;top:calc(100% + 6px);z-index:5;width:380px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;box-shadow:0 8px 24px rgba(20,30,45,.12);font-size:13.5px}
+.ver dl{display:grid;grid-template-columns:120px 1fr;gap:6px 10px;margin:0}
+.ver dt{color:var(--muted)}.ver dd{margin:0}
 main{padding:22px 0 60px;display:flex;flex-direction:column;gap:18px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
 .op{display:flex;justify-content:space-between;gap:20px;align-items:center;flex-wrap:wrap}
 .op h2{margin:0;font-size:20px}
 .op p{margin:4px 0 0;color:var(--muted);font-size:14px}
 button.main{border:0;background:var(--accent);color:#fff;font:inherit;font-weight:600;padding:10px 18px;border-radius:8px;cursor:pointer}
+button.main:disabled{opacity:.6;cursor:default}
+button.small{border:1px solid var(--accent);background:var(--panel);color:var(--accent);font:inherit;font-size:13.5px;font-weight:600;padding:6px 14px;border-radius:8px;cursor:pointer;white-space:nowrap}
+button.small:hover{background:var(--accent-bg)}
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
 .cols h3{margin:0 0 2px;font-size:17px}
+h3.title{margin:0 0 4px;font-size:17px}
 .sub{color:var(--muted);font-size:13px;margin-bottom:12px}
 .banner{border-radius:10px;padding:10px 14px;font-size:14px;margin-bottom:14px}
 .banner.ok{background:var(--yes-bg);color:#145c3d}
@@ -43,27 +53,31 @@ th{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--mu
 td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
 .pill{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:1px 8px}
 .pill.ok{background:var(--yes-bg);color:var(--yes)}.pill.ko{background:var(--no-bg);color:var(--no)}
+.pill.part{background:var(--part-bg);color:var(--part)}
 .pill.term{background:var(--accent-bg);color:var(--accent);font-weight:500}
-.steps{margin-top:16px;display:flex;flex-direction:column;gap:8px}
-.step{border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:13.5px}
-.step.ko{border-color:#e7b5aa;background:#fff8f6}
-.step .q{display:flex;justify-content:space-between;gap:10px}
-.step .m{color:var(--muted);font-size:12.5px;margin-top:3px}
-.step .e{color:var(--no);font-size:12.5px;margin-top:4px;font-family:ui-monospace,Menlo,monospace}
-details summary{cursor:pointer;color:var(--muted);font-size:12.5px;margin-top:4px}
+.qs{display:flex;flex-direction:column;gap:10px}
+.q{border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.q.active{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-bg)}
+.q .head{display:flex;justify-content:space-between;align-items:center;gap:14px}
+.q .text{font-weight:600}
+.q details summary{cursor:pointer;color:var(--accent);font-size:13px;margin-top:6px}
+.q .two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:10px}
+.q .two h4{margin:0 0 4px;font-size:13px}
+.m{color:var(--muted);font-size:12.5px;margin-top:6px}
+.e{color:var(--no);font-size:12.5px;font-family:ui-monospace,Menlo,monospace}
 pre{font:11.5px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;background:#f3f5f8;padding:8px;border-radius:8px;white-space:pre-wrap;margin:6px 0 0}
-code{font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace;background:#f0f2f5;padding:1px 5px;border-radius:4px}
-.events{display:flex;flex-direction:column;gap:6px;font-size:13.5px}
-.ev{display:grid;grid-template-columns:62px 22px 230px 1fr;gap:8px;align-items:start}
-.ev time{color:var(--muted);font-variant-numeric:tabular-nums}
-.ev .i{font-weight:700;text-align:center}
-.ev .i.ok{color:var(--yes)}.ev .i.warn{color:var(--part)}.ev .i.error{color:var(--no)}.ev .i.skip,.ev .i.run{color:var(--muted)}
-.ev.start{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-weight:600}
+#results{display:none}
+#results .rhead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+#results .rhead h3{margin:0;font-size:17px}
+.res{border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.res h4{margin:0 0 2px;font-size:14px}
+.res .scroll{max-height:340px;overflow:auto}
+.diff td{background:var(--part-bg)}
 .hint{color:var(--muted);font-size:13.5px}
 .ask{display:flex;gap:8px;margin-top:10px}
 .ask input{flex:1;font:inherit;padding:9px 12px;border:1px solid var(--line);border-radius:8px}
 .muted{color:var(--muted)}
-@media(max-width:900px){.cols{grid-template-columns:1fr}.ev{grid-template-columns:62px 22px 1fr}.ev .d{grid-column:3}}
+@media(max-width:900px){.cols,.q .two{grid-template-columns:1fr}.ver .body{width:300px}}
 </style>
 </head>
 <body>
@@ -71,9 +85,11 @@ code{font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace;background:#f0f2f5;
   <div>
     <div class="eyebrow">NovaRetail · Marketing · Aplicación de negocio</div>
     <h1>Copiloto de campañas</h1>
-    <p class="lead">La aplicación no conoce ninguna tabla. Pide cada dato a la ontología por su nombre de negocio y usa siempre la versión publicada. A la derecha, la misma operación con el SQL escrito dentro de la aplicación.</p>
   </div>
-  <div class="ver" id="ver"><small>Ontología en vigor</small><b>…</b></div>
+  <details class="ver" id="ver">
+    <summary><small>Ontología en vigor</small><b id="ver-num">…</b><span class="caret">▾</span></summary>
+    <div class="body" id="ver-body"></div>
+  </details>
 </div></header>
 <div class="wrap"><main>
   <section class="card op">
@@ -85,12 +101,16 @@ code{font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace;background:#f0f2f5;
     <div class="card" id="col-hard"></div>
   </section>
   <section class="card">
-    <h3 style="margin:0 0 4px">Pipeline de cambio</h3>
-    <div class="hint" style="margin-bottom:12px">En otra terminal: <code>make app-change VERSION=1.1.0</code> cambia el modelo SQL y publica la ontología nueva. Esta pantalla se actualiza sola. <code>make app-reset</code> vuelve al principio.</div>
-    <div class="events" id="events"><span class="muted">Sin eventos todavía.</span></div>
+    <h3 class="title">Preguntas de la operación</h3>
+    <div class="hint" style="margin-bottom:12px">Cada pregunta se puede lanzar por separado con y sin ontología para comparar las consultas y sus resultados.</div>
+    <div class="qs" id="qs"><span class="muted">Cargando…</span></div>
+  </section>
+  <section class="card" id="results">
+    <div class="rhead"><h3 id="r-title"></h3><span id="r-verdict"></span></div>
+    <div class="cols" id="r-cols"></div>
   </section>
   <section class="card">
-    <h3 style="margin:0 0 4px">Pregunta libre al agente</h3>
+    <h3 class="title">Pregunta libre al agente</h3>
     <div class="hint">La responde el agente de NVIDIA Auto-Ontology con la misma ontología publicada. Necesita el laboratorio arrancado.</div>
     <div class="ask"><input id="q" placeholder="¿Qué productos vendieron más en diciembre entre web y tienda?"><button class="main" id="ask">Preguntar</button></div>
     <div id="answer" class="hint" style="margin-top:10px"></div>
@@ -100,9 +120,10 @@ code{font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace;background:#f0f2f5;
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const n = v => Number(v).toLocaleString("es-ES");
-const ICON = {ok:"✓", warn:"!", error:"✗", skip:"·", run:"▸"};
-let version = null, running = false;
+const fmt = v => /^-?\d+(\.\d+)?$/.test(v) ? n(v) : esc(v);
+let version = null, running = false, lastQuestion = null;
 
+/* ---------- Operación completa ---------- */
 function column(el, title, sub, r) {
   let h = `<h3>${title}</h3><div class="sub">${sub}</div>`;
   if (!r) { el.innerHTML = h + `<div class="muted">…</div>`; return; }
@@ -114,19 +135,8 @@ function column(el, title, sub, r) {
       r.proposal.map(p => `<tr><td>${esc(p.sku)}</td><td class="r">${n(p.demand)}</td><td class="r">${n(p.need)}</td><td class="r">${n(p.stock)}</td><td class="r">${n(p.incoming)}</td><td class="r">${p.order ? "<b>" + n(p.order) + "</b>" : "–"}</td><td>${p.ok ? '<span class="pill ok">cubre</span>' : '<span class="pill ko">reponer</span>'}</td></tr>`).join("") + `</table>`;
   } else {
     const s = r.steps.find(x => !x.ok);
-    h += `<div class="banner ko"><b>La operación ha fallado</b> en el paso «${esc(s.question)}». Hay que cambiar el código de la aplicación, probarlo y desplegarlo.</div>`;
+    h += `<div class="banner ko"><b>La operación ha fallado</b> en «${esc(s.question)}». Hay que cambiar el código de la aplicación, probarlo y desplegarlo.</div><div class="e">${esc(s.error)}</div>`;
   }
-  h += `<div class="m" style="margin:16px 0 -6px">Cómo se ha calculado: estos pasos ya se han ejecutado. Se repiten al pulsar «Ejecutar la operación» y cada vez que se publica una versión nueva de la ontología.</div>`;
-  h += `<div class="steps">` + r.steps.map((s, i) => `<div class="step ${s.ok ? "" : "ko"}">
-      <div class="q"><span><b>Paso ${i + 1}.</b> ${esc(s.question)}</span><span class="muted">${s.ok ? `${s.ms} ms · ${s.rows} fila${s.rows === 1 ? "" : "s"}` : "falla"}</span></div>
-      <div class="m">${s.metric ? `Pide a la ontología: <span class="pill term">${esc(s.metric)}</span>` : "Consulta escrita a mano en el código de la app"}</div>
-      ${s.ok ? "" : `<div class="e">${esc(s.error)}</div>`}
-      <details><summary>Ver lo que se ha ejecutado${s.ok ? " y el resultado" : ""}</summary>
-        ${s.metric_sql ? `<div class="m" style="margin-top:6px">SQL de la métrica, tal como lo define la ontología en vigor:</div><pre>${esc(s.metric_sql)}</pre><div class="m" style="margin-top:6px">Consulta que compone la app sobre esa métrica (solo usa sus columnas de salida):</div>` : ""}
-        <pre>${esc(s.sql)}</pre>
-        ${s.preview && s.preview.length ? `<div class="m" style="margin-top:6px">Primeras filas del resultado:</div><pre>${s.preview.map(row => row.join("  ·  ")).join("\n")}</pre>` : ""}
-      </details>
-    </div>`).join("") + `</div>`;
   el.innerHTML = h;
 }
 
@@ -144,32 +154,97 @@ async function run() {
   } finally { running = false; $("#run").disabled = false; }
 }
 
-function events(list) {
-  const start = list.map(e => e.step).lastIndexOf("Inicio");
-  if (start > 0) list = list.slice(start);  // solo la última ejecución del pipeline
-  if (!list.length) return;
-  $("#events").innerHTML = list.map(e => `<div class="ev ${e.step === "Inicio" ? "start" : ""}">
-    <time>${esc(e.at.slice(11, 19))}</time><span class="i ${e.status}">${ICON[e.status] || ""}</span>
-    <span>${esc(e.step)}</span><span class="d">${esc(e.detail)}</span></div>`).join("");
+/* ---------- Preguntas sueltas ---------- */
+async function loadQuestions() {
+  const d = await (await fetch("/api/questions")).json();
+  $("#qs").innerHTML = d.questions.map(q => `<div class="q ${q.id === lastQuestion ? "active" : ""}" data-id="${esc(q.id)}">
+    <div class="head"><span class="text">${esc(q.question)}</span><button class="small" data-run="${esc(q.id)}">Ejecutar</button></div>
+    <details><summary>Ver las dos consultas</summary>
+      <div class="two">
+        <div><h4>Con ontología · v${esc(d.version)}</h4>
+          <div class="m" style="margin-top:0">Pide <span class="pill term">${esc(q.metric)}</span></div>
+          ${q.ontology_error ? `<div class="e" style="margin-top:6px">${esc(q.ontology_error)}</div>` : `
+          <div class="m">SQL de la métrica, tal como lo define la ontología:</div><pre>${esc(q.metric_sql)}</pre>
+          <div class="m">Consulta que compone la app sobre esa métrica:</div><pre>${esc(q.ontology_sql)}</pre>`}
+        </div>
+        <div><h4>Sin ontología</h4>
+          <div class="m" style="margin-top:0">SQL escrito a mano en el código de la app</div>
+          <pre>${esc(q.legacy_sql)}</pre>
+        </div>
+      </div>
+    </details>
+  </div>`).join("");
+  document.querySelectorAll("[data-run]").forEach(b => b.onclick = () => runQuestion(b.dataset.run));
 }
 
+function resultColumn(title, sub, r) {
+  let h = `<div class="res"><h4>${title}</h4><div class="sub">${sub}</div>`;
+  if (!r.ok) return h + `<div class="banner ko" style="margin-bottom:0"><b>Falla.</b> <span class="e">${esc(r.error)}</span></div></div>`;
+  h += `<div class="m" style="margin:0 0 8px">${r.rows.length} fila${r.rows.length === 1 ? "" : "s"} · ${r.ms} ms</div>`;
+  const other = r._other && r._other.ok ? new Set(r._other.rows.map(x => x.join("|"))) : null;
+  h += `<div class="scroll"><table><tr>${r.columns.map((c, i) => `<th class="${i ? "r" : ""}">${esc(c)}</th>`).join("")}</tr>` +
+    r.rows.map(row => `<tr class="${other && !other.has(row.join("|")) ? "diff" : ""}">${row.map((v, i) => `<td class="${i || r.columns.length === 1 ? "r" : ""}">${fmt(v)}</td>`).join("")}</tr>`).join("") +
+    `</table></div></div>`;
+  return h;
+}
+
+function verdict(d) {
+  const o = d.ontology.ok, h = d.hardcoded.ok;
+  if (o && h) return d.same ? `<span class="pill ok">Mismo resultado</span>` : `<span class="pill part">Resultados distintos</span>`;
+  if (o) return `<span class="pill ok">Solo funciona con ontología</span>`;
+  if (h) return `<span class="pill ko">Solo funciona sin ontología</span>`;
+  return `<span class="pill ko">Fallan las dos</span>`;
+}
+
+async function runQuestion(id) {
+  lastQuestion = id;
+  document.querySelectorAll(".q").forEach(el => el.classList.toggle("active", el.dataset.id === id));
+  const box = $("#results");
+  box.style.display = "block";
+  $("#r-title").textContent = "Ejecutando…"; $("#r-verdict").innerHTML = ""; $("#r-cols").innerHTML = "";
+  try {
+    const r = await fetch(`/api/questions/${encodeURIComponent(id)}/run`, {method: "POST"});
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.detail || r.statusText);
+    d.ontology._other = d.hardcoded; d.hardcoded._other = d.ontology;
+    $("#r-title").textContent = d.ontology.question;
+    $("#r-verdict").innerHTML = verdict(d);
+    $("#r-cols").innerHTML =
+      resultColumn(`Con ontología · v${esc(d.ontology.version)}`, `Pide <span class="pill term">${esc(d.ontology.metric || "")}</span> a la versión publicada`, d.ontology) +
+      resultColumn("Sin ontología", "SQL fijo en el código de la app", d.hardcoded);
+  } catch (e) {
+    $("#r-title").textContent = "No se ha podido ejecutar";
+    $("#r-cols").innerHTML = `<div class="banner ko">${esc(e.message)}</div>`;
+  }
+  box.scrollIntoView({behavior: "smooth", block: "nearest"});
+}
+
+/* ---------- Versión en vigor ---------- */
 async function poll() {
   try {
     const s = await (await fetch("/api/status")).json();
-    if (!$("#op-title").textContent.trim() || $("#op-title").textContent === "…") {
+    if ($("#op-title").textContent === "…") {
       const p = s.playbook, k = p.parameters;
       $("#op-title").textContent = p.operation;
       $("#op-desc").textContent = `${p.owner} · fecha de referencia ${p.reference_date} · los ${k.top} productos más vendidos en ${k.window_days} días; la campaña multiplica la demanda por ${k.uplift} durante ${k.months} meses: ¿hay stock o hay que pedir?`;
     }
     const v = s.version;
-    $("#ver").innerHTML = v ? `<small>Ontología en vigor (${s.source === "nvidia" ? "NVIDIA" : "registro local"})</small><b>v${esc(v.version)}</b><small>publicada ${esc(v.published_at.replace("T", " "))}</small><small>${esc(v.change)}</small>`
-                            : `<small>Ontología en vigor</small><b>ninguna</b><small>make app-publish VERSION=1.0.0</small>`;
-    events(s.events);
+    $("#ver-num").textContent = v ? `v${v.version}` : "ninguna";
+    $("#ver-body").innerHTML = v ? `<dl>
+        <dt>Publicada</dt><dd>${esc(v.published_at.replace("T", " "))}</dd>
+        <dt>Qué cambió</dt><dd>${esc(v.change)}</dd>
+        <dt>Versión anterior</dt><dd>${v.previous ? "v" + esc(v.previous) : "–"}</dd>
+        <dt>Fuente</dt><dd>${s.source === "nvidia" ? "NVIDIA Auto-Ontology" : "Registro local"}</dd></dl>`
+      : `<span class="muted">Ninguna publicada. Ejecuta <code>make app-publish VERSION=1.0.0</code>.</span>`;
     const current = v && v.version;
     if (current !== version) {
       if (version !== null) { $("#ver").classList.add("flash"); setTimeout(() => $("#ver").classList.remove("flash"), 2500); }
       version = current;
-      if (current) run();
+      if (current) {
+        run();
+        await loadQuestions();
+        if (lastQuestion) runQuestion(lastQuestion);
+      }
     }
   } catch (e) { /* el servidor puede estar reiniciándose */ }
 }

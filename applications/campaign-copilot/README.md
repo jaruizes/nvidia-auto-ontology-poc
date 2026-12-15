@@ -27,6 +27,7 @@ make app-start                    # http://localhost:14300
    - con NVIDIA arrancado: reingesta, recompilación del borrador, aplicación y certificación de la curación;
    - publica la 1.1.0 y la exporta a Ossie para Snowflake.
 3. **La pantalla se actualiza sola.** La columna con ontología pasa a la v1.1.0 y da exactamente el mismo resultado. La columna con SQL fijo falla con `column "reserved" does not exist`: hay que cambiar código, probar y desplegar.
+   En **Preguntas de la operación**, cada pregunta tiene «Ver las dos consultas» (la compuesta sobre la ontología y la escrita a mano, lado a lado) y un botón «Ejecutar» que lanza las dos y muestra sus resultados en dos columnas. Tras el cambio, «¿Cuánto stock disponible hay de cada candidato?» queda en «Solo funciona con ontología». El desplegable de arriba a la derecha dice qué versión está en vigor, cuándo se publicó y qué cambió.
 4. **Más cambios.** `make app-change VERSION=1.2.0` cambia una definición sin tocar el esquema. `make app-change VERSION=1.3.0` retira una tabla y una métrica deprecada, y el pipeline avisa de quién debería dejar de usarla. La app sigue igual porque no usa ninguna de las dos. `make app-change VERSION=1.4.0` es una mejora de enriquecimiento: no toca ni el esquema ni las definiciones, y solo añade conocimiento.
 5. **Marcha atrás.** `make app-rollback VERSION=1.3.0`, o `make app-reset` para empezar de nuevo.
 

@@ -130,8 +130,7 @@ def run_steps(resolve):
                 entry.update(ok=False, error=str(e).splitlines()[0], ms=round((time.perf_counter() - start) * 1000))
                 steps.append(entry)
                 return {"ok": False, "steps": steps, "failed_at": s["id"]}
-            entry.update(ok=True, ms=round((time.perf_counter() - start) * 1000), rows=len(rows),
-                         preview=[[str(v) for v in r] for r in rows[:5]])
+            entry.update(ok=True, ms=round((time.perf_counter() - start) * 1000), rows=len(rows))
             steps.append(entry)
             values[s["id"]] = rows[0][0] if s["compute"] == "count" else {k: v for k, v in rows}
             if s.get("top"):
@@ -144,6 +143,40 @@ def run_steps(resolve):
         proposal.append({"sku": sku, "demand": int(demand), "need": need, "stock": int(stock), "incoming": int(incoming),
                          "order": max(0, need - int(stock) - int(incoming)), "ok": stock + incoming >= need})
     return {"ok": True, "steps": steps, "audience": values["audience"], "proposal": proposal}
+
+
+def params_base():
+    p = PLAYBOOK["parameters"]
+    return {"ref": PLAYBOOK["reference_date"], "days": p["window_days"], "top": p["top"], "candidates": []}
+
+
+def run_question(step_id, resolve):
+    """Una pregunta suelta, con todas sus filas. Si necesita candidatos, antes calcula el paso que los da."""
+    steps = {s["id"]: s for s in PLAYBOOK["steps"]}
+    step = steps[step_id]
+    params = params_base()
+    out = {"id": step_id, "question": step["question"], "metric": step.get("metric"),
+           "columns": ["Total"] if step["compute"] == "count" else ["SKU", "Unidades"]}
+    with connect() as conn, conn.cursor() as cur:
+        try:
+            if step.get("only_candidates"):
+                feeder = next(s for s in PLAYBOOK["steps"] if s.get("top"))
+                cur.execute(resolve(feeder)[0], params)
+                params["candidates"] = [r[0] for r in cur.fetchall()]
+            sql, meta = resolve(step)
+            out.update(meta, sql=sql)
+            start = time.perf_counter()
+            cur.execute(sql, params)
+            rows = cur.fetchall()
+        except HTTPException:
+            raise
+        except Exception as e:  # noqa: BLE001 - el fallo se muestra en pantalla
+            conn.rollback()
+            out.update(ok=False, error=str(e).splitlines()[0])
+            return out
+    out.update(ok=True, ms=round((time.perf_counter() - start) * 1000),
+               rows=sorted([[str(v) for v in r] for r in rows]))
+    return out
 
 
 # --- Lo mismo, con el SQL escrito a mano en la aplicación (sin ontología) ---------
@@ -167,23 +200,45 @@ LEGACY_SQL = {
 }
 
 
-def run_with_ontology():
-    k = knowledge().current()
-
+def ontology_resolver(k):
     def resolve(step):
         m = k["metrics"].get(step["metric"])
         if not m:
             raise LookupError(f"La ontología {k['version']} no tiene la métrica '{step['metric']}'")
         sql, _ = compose(step, m["sql"])
         return sql, {"status": m.get("status"), "metric_sql": m["sql"]}
+    return resolve
 
-    out = run_steps(resolve)
+
+def legacy_resolver(step):
+    return LEGACY_SQL[step["id"]], {}
+
+
+def run_with_ontology():
+    k = knowledge().current()
+    out = run_steps(ontology_resolver(k))
     out["knowledge"] = {key: k[key] for key in ("source", "version", "published_at", "change")}
     return out
 
 
 def run_hardcoded():
     return run_steps(lambda step: (LEGACY_SQL[step["id"]], {"metric": None}))
+
+
+def describe_questions():
+    """Cada pregunta con sus dos consultas, la compuesta sobre la ontología en vigor y la fija."""
+    k = knowledge().current()
+    resolve = ontology_resolver(k)
+    out = []
+    for s in PLAYBOOK["steps"]:
+        q = {"id": s["id"], "question": s["question"], "metric": s["metric"], "legacy_sql": LEGACY_SQL[s["id"]]}
+        try:
+            q["ontology_sql"], meta = resolve(s)
+            q["metric_sql"] = meta["metric_sql"]
+        except LookupError as e:
+            q["ontology_error"] = str(e)
+        out.append(q)
+    return {"version": k["version"], "questions": out}
 
 
 # --- API ---------------------------------------------------------------------------
@@ -210,6 +265,23 @@ def status():
 @app.post("/api/run")
 def run():
     return {"ontology": run_with_ontology(), "hardcoded": run_hardcoded()}
+
+
+@app.get("/api/questions")
+def questions():
+    return describe_questions()
+
+
+@app.post("/api/questions/{step_id}/run")
+def run_one(step_id: str):
+    if step_id not in {s["id"] for s in PLAYBOOK["steps"]}:
+        raise HTTPException(404, "Pregunta desconocida")
+    k = knowledge().current()
+    onto = run_question(step_id, ontology_resolver(k))
+    onto["version"] = k["version"]
+    hard = run_question(step_id, legacy_resolver)
+    same = onto.get("ok") and hard.get("ok") and onto["rows"] == hard["rows"]
+    return {"ontology": onto, "hardcoded": hard, "same": bool(same)}
 
 
 @app.post("/api/ask")
