@@ -63,11 +63,11 @@ case-ask: deps ## Evidencia + preguntas al agente NVIDIA: make case-ask CASE=1 [
 # --- Conocimiento curado y ciclo de vida (caso 7) ---------------------------------
 .PHONY: knowledge-plan knowledge-apply knowledge-certify lifecycle-snapshot lifecycle-diff lifecycle-drift lifecycle-migrate lifecycle-rollback
 knowledge-plan: deps ## Qué cambiaría en NVIDIA: make knowledge-plan VERSION=1.0.0
-	$(PY) enrichment/cli.py $(if $(VERSION),--version $(VERSION))
+	$(PY) knowledge/cli.py $(if $(VERSION),--version $(VERSION))
 knowledge-apply: deps ## Aplica una versión del contrato, sin certificar
-	$(PY) enrichment/cli.py --apply $(if $(VERSION),--version $(VERSION))
+	$(PY) knowledge/cli.py --apply $(if $(VERSION),--version $(VERSION))
 knowledge-certify: deps ## Aplica y certifica (decisión humana tras revisar)
-	$(PY) enrichment/cli.py --apply --certify $(if $(VERSION),--version $(VERSION))
+	$(PY) knowledge/cli.py --apply --certify $(if $(VERSION),--version $(VERSION))
 lifecycle-snapshot: deps ## make lifecycle-snapshot LABEL=t0-draft
 	$(PY) scripts/lifecycle.py snapshot $(LABEL)
 lifecycle-diff: deps ## make lifecycle-diff A=t0-draft B=t1-certified
@@ -79,8 +79,19 @@ lifecycle-migrate: ## Cambia la fuente: make lifecycle-migrate VERSION=1.1.0 | 1
 lifecycle-rollback: ## Deshace una migración: make lifecycle-rollback VERSION=1.3.0 | 1.1.0
 	$(COMPOSE_LAB) exec -T postgres psql -X -U novaretail -d novaretail -v ON_ERROR_STOP=1 --single-transaction < $(wildcard $(MIGRATIONS)/$(VERSION)-*.down.sql)
 
-# --- Contraejemplo operacional (caso 5) ---------------------------------------
-.PHONY: workspace-start
-workspace-start: deps ## App operacional local en http://localhost:14200
-	$(COMPOSE_LAB) exec -T postgres psql -X -U novaretail -d novaretail -v ON_ERROR_STOP=1 --single-transaction < applications/workspace/migration.sql
-	$(PY) -m uvicorn applications.workspace.server:app --host 127.0.0.1 --port 14200
+# --- Apache Ossie (caso 8) ---------------------------------------------------
+.PHONY: ossie-tools ossie-publish ossie-roundtrip
+ossie-tools: ## Descarga los conversores oficiales de Ossie (fijados)
+	sh scripts/ossie.sh tools
+ossie-publish: deps ## Publica el contrato como Ossie y lo valida: make ossie-publish VERSION=1.0.0
+	VERSION=$(VERSION) sh scripts/ossie.sh publish
+ossie-roundtrip: deps ## Ida y vuelta por Snowflake y NVIDIA, con informe de pérdidas
+	sh scripts/ossie.sh roundtrip
+
+# --- Demo visual ---------------------------------------------------------------
+.PHONY: demo-data demo
+demo-data: deps ## Regenera los datos de la demo (evidencia, respuestas guardadas, Ossie)
+	$(PY) scripts/demo_data.py
+demo: ## Demo visual en http://localhost:14200 (funciona sin NVIDIA ni base de datos)
+	@echo "Demo en http://localhost:14200"
+	cd applications/demo && python3 -m http.server 14200 --bind 127.0.0.1

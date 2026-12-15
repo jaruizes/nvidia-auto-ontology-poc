@@ -2,7 +2,7 @@
 
 PoC basada en [NVIDIA Auto-Ontology](https://github.com/NVIDIA/auto-ontology) v1.4.0 sobre **NovaRetail**, una empresa de retail sintética con seis sistemas (CRM, e-commerce, tiendas, finanzas, inventario y marketing) y los problemas habituales: identificadores distintos por sistema, importes con y sin IVA, definiciones en conflicto y datos que faltan.
 
-No es un benchmark ni un "hello world". Son siete casos de uso que responden a tres preguntas:
+No es un benchmark ni un "hello world". Son ocho casos de uso que responden a tres preguntas:
 
 1. **¿Para qué y por qué** hace falta una ontología?
 2. **¿Qué problemas resuelve y cuáles no?**
@@ -21,8 +21,9 @@ Una ontología no calcula ni sustituye al SQL. Hace explícito **qué significan
 | 5 | [KPIs fijos y operaciones](use-cases/05-kpis-fijos/README.md) | ❌ No | SQL en milisegundos; el agente tarda decenas de segundos por respuesta, según NVIDIA |
 | 6 | [Datos incompletos](use-cases/06-calidad-de-datos/README.md) | ❌ No lo arregla | 12,9 % de ventas en tienda sin cliente |
 | 7 | [Ciclo de vida](use-cases/07-ciclo-de-vida/README.md) | ⚠️ Solo con gobierno | Cambio de esquema, de definición y retirada |
+| 8 | [Una definición, varias plataformas](use-cases/08-ossie-multiplataforma/README.md) | ⚠️ Ossie comparte el contenido, no el gobierno | Por Snowflake llegan las 8 métricas pero reescritas; por NVIDIA se pierden 7 de 8 |
 
-Las cifras salen de `make case-evidence` sobre el seed determinista. Las respuestas del agente se obtienen con `make case-ask` y dependen de cada ejecución.
+Las cifras salen de `make case-evidence` y `make ossie-roundtrip` sobre el seed determinista. Las respuestas del agente se obtienen con `make case-ask` y dependen de cada ejecución.
 
 ## Documentación
 
@@ -49,19 +50,26 @@ make case-ask CASE=1        # misma pregunta al agente de NVIDIA
 make mcp-start              # opcional: la misma ontología para Claude, Cursor u otro agente
 ```
 
+## Demo visual
+
+```sh
+make demo                   # http://localhost:14200, sin NVIDIA ni base de datos
+make demo-data              # opcional: regenera los datos desde la base y los resultados guardados
+```
+
+Cuatro vistas: los casos con su evidencia, el grafo de la ontología por versión, el ciclo de vida (qué nace, se revisa, se depreca y se retira) y lo que sobrevive al compartirla con Ossie.
+
 `make help` lista todos los comandos. `make test` ejecuta los tests sin Docker ni NVIDIA.
 
 ## Estructura
 
 ```
-use-cases/       siete casos: README + case.yaml (interpretaciones SQL y preguntas)
-knowledge/       contrato de conocimiento curado y versionado (since / deprecated_in / retired_in)
-enrichment/      aplica una versión del contrato a NVIDIA por su API pública
-scripts/         cliente NVIDIA, ejecutor de casos, herramientas de ciclo de vida
+use-cases/       ocho casos: README + case.yaml (interpretaciones SQL y preguntas)
+knowledge/       contrato curado y versionado (since / deprecated_in / retired_in), su aplicación a NVIDIA y su exportación a Ossie
+scripts/         cliente NVIDIA, ejecutor de casos, ciclo de vida, ida y vuelta por Ossie, datos de la demo
 data/            esquema y seed determinista de NovaRetail
-applications/    app operacional local (contraejemplo del caso 5)
+applications/    demo visual estática (applications/demo)
 infrastructure/  NVIDIA Auto-Ontology v1.4.0 (submódulo) y override de red
-archive/         experimentos y benchmark de iteraciones anteriores
 ```
 
 ## Límites

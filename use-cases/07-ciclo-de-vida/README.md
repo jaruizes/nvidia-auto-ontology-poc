@@ -108,7 +108,7 @@ make lifecycle-rollback VERSION=1.1.0
 
 `make case-ask CASE=7` repite las mismas preguntas sonda en cada fase. La columna "Coincide con" muestra qué definición usa el agente: stock con `reserved` o `reserved_units`, clientes activos de 12 o de 6 meses.
 
-Mientras la fase 2 está aplicada, el dashboard del Workspace y la evidencia del caso 5 fallan porque usan la columna antigua. Es intencionado: un cambio de esquema rompe a todos los consumidores, deterministas o no. La diferencia es que el SQL falla de forma ruidosa y la ontología puede fallar en silencio.
+Mientras la fase 2 está aplicada, la evidencia del caso 5 (el dashboard de Operaciones) falla porque usan la columna antigua. Es intencionado: un cambio de esquema rompe a todos los consumidores, deterministas o no. La diferencia es que el SQL falla de forma ruidosa y la ontología puede fallar en silencio.
 
 ## Qué hay que comprobar al ejecutarlo
 

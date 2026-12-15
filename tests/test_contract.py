@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT / "enrichment"), str(ROOT / "scripts")]
+sys.path[:0] = [str(ROOT / "knowledge"), str(ROOT / "scripts")]
 from adapter import at_version, load_contract, managed_base, plan, state, vt  # noqa: E402
 
 

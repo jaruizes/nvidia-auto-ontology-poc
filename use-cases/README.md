@@ -1,6 +1,6 @@
 # Casos de uso
 
-Siete situaciones reales de una empresa de retail, con datos sintéticos pero problemas reconocibles. Cada caso responde a las mismas preguntas: qué problema hay, qué pasa sin ontología, qué aporta, qué no resuelve y cómo reproducirlo.
+Ocho situaciones reales de una empresa de retail, con datos sintéticos pero problemas reconocibles. Cada caso responde a las mismas preguntas: qué problema hay, qué pasa sin ontología, qué aporta, qué no resuelve y cómo reproducirlo.
 
 | # | Caso | Problema de negocio | ¿Ontología? | Por qué |
 |---|---|---|---|---|
@@ -11,12 +11,14 @@ Siete situaciones reales de una empresa de retail, con datos sintéticos pero pr
 | 5 | [KPIs fijos y operaciones](05-kpis-fijos/README.md) | Dashboard diario y altas de pedidos | ❌ No | SQL o vistas: más rápido, barato y estable |
 | 6 | [Datos incompletos](06-calidad-de-datos/README.md) | 12,9 % de ventas en tienda anónimas | ❌ No lo arregla | El problema está en el origen |
 | 7 | [Ciclo de vida](07-ciclo-de-vida/README.md) | Esquema y definiciones cambian | ⚠️ Solo con gobierno | Sin proceso, la ontología se degrada en silencio |
+| 8 | [Una definición, varias plataformas](08-ossie-multiplataforma/README.md) | La misma ontología en NVIDIA y Snowflake | ⚠️ Ossie comparte el contenido, no el gobierno | El intercambio aún pierde métricas y metadatos |
 
 ## Cómo se ejecutan
 
 ```sh
 make case-evidence CASE=1   # SQL determinista de cada interpretación; no necesita NVIDIA
 make case-ask CASE=1        # además pregunta al agente de NVIDIA y dice qué interpretación ha usado
+make ossie-roundtrip        # caso 8: publica en Ossie y hace la ida y vuelta por Snowflake y NVIDIA
 ```
 
 La evidencia sin ontología está verificada contra el seed por defecto. Las respuestas del agente dependen de la ejecución y se guardan en `use-cases/NN/results/` (ignorado por Git). Las preguntas que requieren pedir aclaración o negarse a responder se marcan para revisión humana con su rúbrica: no se puntúan de forma automática.

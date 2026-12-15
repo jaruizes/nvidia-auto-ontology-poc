@@ -108,6 +108,7 @@ Una ontología merece la inversión cuando se cumplen varias de estas condicione
 | Las definiciones deben reutilizarse y gobernarse entre equipos y agentes | 1, 7 |
 | El modelo no puede llevar toda la documentación en su contexto | 2 |
 | Hay que saber decir "no se puede" | 4 |
+| La misma definición tiene que servir en varias plataformas (agentes, Snowflake, BI) | 8 |
 
 Y no la merece, o no todavía, cuando:
 
@@ -117,6 +118,7 @@ Y no la merece, o no todavía, cuando:
 | Se necesita escribir datos o latencia de milisegundos | 5 |
 | El problema es de calidad o ausencia de datos | 6 |
 | No hay responsables de dominio dispuestos a curar y certificar | 7 |
+| Se espera que el formato de intercambio (Ossie) lleve el gobierno o viaje sin pérdidas | 8 |
 
 ## 11. Cómo se mide el valor
 

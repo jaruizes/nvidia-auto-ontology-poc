@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NovaRetail · Ontologías en la empresa</title>
+<style>
+:root{
+  --bg:#f6f7f9;--panel:#fff;--ink:#16202c;--muted:#5d6b7a;--line:#e2e6eb;
+  --yes:#1f8a5b;--yes-bg:#e6f4ec;--no:#b4412f;--no-bg:#fbeae6;--part:#a66a00;--part-bg:#fdf3dc;
+  --accent:#2457c5;--accent-bg:#e8eefb;--ref:#1f8a5b;--bar:#9aa8b8;--draft:#c3ccd6;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--panel);border-bottom:1px solid var(--line)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 24px}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;padding:28px 0 18px;flex-wrap:wrap}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:28px;line-height:1.2;margin:4px 0 6px}
+.lead{color:var(--muted);max-width:720px;margin:0}
+.tiles{display:flex;gap:10px}
+.tile{border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-width:96px;background:var(--panel)}
+.tile b{display:block;font-size:24px;line-height:1.1}
+.tile span{font-size:12px;color:var(--muted)}
+nav{display:flex;gap:4px}
+nav button{border:0;background:none;padding:12px 16px;font:inherit;color:var(--muted);border-bottom:2px solid transparent;cursor:pointer}
+nav button.on{color:var(--ink);border-bottom-color:var(--accent);font-weight:600}
+main{padding:24px 0 60px}
+.grid{display:grid;grid-template-columns:320px 1fr;gap:20px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.list{display:flex;flex-direction:column;gap:8px}
+.case{display:flex;gap:10px;align-items:flex-start;text-align:left;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:12px;cursor:pointer;font:inherit;color:inherit}
+.case:hover{border-color:#c5ccd5}
+.case.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.case small{color:var(--muted);display:block}
+.badge{flex:none;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;border-radius:999px;padding:2px 9px;white-space:nowrap}
+.yes{background:var(--yes-bg);color:var(--yes)}.no{background:var(--no-bg);color:var(--no)}.partial{background:var(--part-bg);color:var(--part)}
+h2{font-size:21px;margin:0 0 4px}
+h3{font-size:15px;margin:22px 0 10px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.meta{color:var(--muted);font-size:14px;margin-bottom:12px}
+.verdict{display:flex;gap:10px;align-items:center;margin:14px 0 4px;padding:12px 14px;border-radius:10px}
+.bars{display:flex;flex-direction:column;gap:10px}
+.bar{display:grid;grid-template-columns:minmax(180px,1.1fr) 2fr 110px;gap:12px;align-items:center;font-size:14px}
+.track{background:#eef1f4;border-radius:6px;height:22px;position:relative;overflow:hidden}
+.fill{height:100%;background:var(--bar);border-radius:6px}
+.bar.ref .fill{background:var(--ref)}
+.bar.ref .lbl{font-weight:600}
+.num{font-variant-numeric:tabular-nums;text-align:right}
+.delta{font-size:12px;color:var(--muted);display:block}
+.err{color:var(--no);font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+.note{background:var(--accent-bg);border-radius:10px;padding:12px 14px;font-size:14px;color:#203a72}
+code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;background:#f0f2f5;padding:1px 5px;border-radius:4px}
+pre{font:12px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;background:#f3f5f8;padding:10px;border-radius:8px;white-space:pre-wrap;margin:6px 0 0}
+.toolbar{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:var(--panel);padding:7px 14px;font:inherit;cursor:pointer;color:var(--muted)}
+.seg button.on{background:var(--accent);color:#fff}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.dot{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+svg text{font:12px system-ui,sans-serif}
+.node{cursor:pointer}
+.graphwrap{display:grid;grid-template-columns:1fr 320px;gap:16px}
+.timeline{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.ver{border-top:4px solid var(--accent)}
+.ver h4{margin:0;font-size:18px}
+.ver ul{padding-left:18px;margin:6px 0}
+.chip{display:inline-block;font-size:12px;border-radius:6px;padding:1px 7px;margin:2px 4px 2px 0;background:#eef1f4}
+.chip.born{background:var(--yes-bg);color:var(--yes)}.chip.dep{background:var(--part-bg);color:var(--part)}.chip.ret{background:var(--no-bg);color:var(--no)}.chip.rev{background:var(--accent-bg);color:var(--accent)}
+.stack{display:flex;height:18px;border-radius:5px;overflow:hidden;background:#eef1f4;min-width:160px}
+.stack i{display:block;height:100%}
+.flow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 4px}
+.box{border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:#fafbfc;font-size:14px}
+.arrow{color:var(--muted)}
+@media (max-width:900px){.grid,.graphwrap{grid-template-columns:1fr}.timeline{grid-template-columns:1fr 1fr}.bar{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <div class="eyebrow">PoC · NVIDIA Auto-Ontology v1.4.0 · Apache Ossie</div>
+        <h1>Ontologías en la empresa: cuándo sí y cuándo no</h1>
+        <p class="lead">NovaRetail es una empresa de retail sintética con seis sistemas que no comparten identificadores ni definiciones. Cada caso enseña un problema real, qué pasa sin ontología y si una ontología lo resuelve.</p>
+      </div>
+      <div class="tiles" id="tiles"></div>
+    </div>
+    <nav id="nav">
+      <button data-view="cases" class="on">Casos de uso</button>
+      <button data-view="graph">Ontología</button>
+      <button data-view="life">Ciclo de vida</button>
+      <button data-view="ossie">Compartir con Ossie</button>
+    </nav>
+  </div>
+</header>
+<main class="wrap" id="main"></main>
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = v => v == null ? "—" : Number(v).toLocaleString("es-ES", {maximumFractionDigits: 2});
+const MARK = {yes: ["yes", "Sí aporta"], no: ["no", "No aporta"], partial: ["partial", "Depende"]};
+const vt = v => v.split(".").map(Number);
+const cmp = (a, b) => { const x = vt(a), y = vt(b); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] - y[i]; return 0; };
+let DATA, state = {view: "cases", caseId: null, version: null, node: null};
+
+function stateAt(item, v) {
+  if (cmp(v, item.since) < 0) return "absent";
+  if (item.retired_in && cmp(v, item.retired_in) >= 0) return "retired";
+  if (item.deprecated_in && cmp(v, item.deprecated_in) >= 0) return "deprecated";
+  return "active";
+}
+function resolved(item, v) {
+  const out = {...item};
+  (item.revisions || []).filter(r => cmp(r.version, v) <= 0).sort((a, b) => cmp(a.version, b.version)).forEach(r => Object.assign(out, r));
+  return out;
+}
+
+function tiles() {
+  const c = DATA.cases, n = k => c.filter(x => x.mark === k).length;
+  $("#tiles").innerHTML = [["Casos", c.length], ["Sí aporta", n("yes")], ["No aporta", n("no")], ["Depende", n("partial")]]
+    .map(([l, v]) => `<div class="tile"><b>${v}</b><span>${l}</span></div>`).join("");
+}
+
+/* ---------- Casos ---------- */
+function bars(c) {
+  const ev = c.evidence || [];
+  if (!ev.length) return "";
+  const groups = {};
+  ev.forEach(e => (groups[e.group || "main"] ||= []).push(e));
+  const ref = ev.find(e => e.id === c.reference);
+  return Object.entries(groups).map(([g, items]) => {
+    const max = Math.max(...items.map(e => Math.abs(e.value || 0)), 1);
+    return `<div class="bars" style="margin-bottom:14px">${items.map(e => {
+      const isRef = ref && e.id === ref.id;
+      const sameGroup = ref && (ref.group || "main") === g;
+      const delta = sameGroup && !isRef && e.value != null && ref.value ? `${(e.value - ref.value) / ref.value * 100 > 0 ? "+" : ""}${((e.value - ref.value) / ref.value * 100).toFixed(1).replace(".", ",")} %` : isRef ? "referencia" : "";
+      return `<div class="bar ${isRef ? "ref" : ""}"><div class="lbl">${esc(e.label)}</div>
+        <div class="track">${e.error ? "" : `<div class="fill" style="width:${Math.max(2, Math.abs(e.value || 0) / max * 100)}%"></div>`}</div>
+        <div class="num">${e.error ? `<span class="err">no existe en este esquema</span>` : fmt(e.value)}<span class="delta">${delta}</span></div></div>`;
+    }).join("")}</div>`;
+  }).join("");
+}
+function agentTable(c) {
+  if (!c.questions) return "";
+  const labels = Object.fromEntries((c.evidence || []).map(e => [e.id, e.label]));
+  const answers = c.agent?.answers || [];
+  const expect = q => Array.isArray(q.expect) ? q.expect.map(x => labels[x] || x).join(" o ") : q.expect === "clarify" ? "Pedir aclaración / advertir" : q.expect === "refuse" ? "Negarse a inventar" : labels[q.expect] || q.expect;
+  const rows = c.questions.map(q => {
+    const a = answers.filter(x => x.question === q.id);
+    const got = a.length ? a.map(x => `<span class="badge ${x.status === "pass" ? "yes" : x.status === "manual_review" ? "partial" : "no"}">${esc(x.status)}</span> ${x.matches ? "usó: " + esc(labels[x.matches] || x.matches) : x.value != null ? fmt(x.value) : ""}`).join("<br>") : `<span style="color:var(--muted)">sin ejecutar</span>`;
+    return `<tr><td>${esc(q.text)}</td><td>${esc(expect(q))}</td><td>${got}</td></tr>`;
+  }).join("");
+  const hint = answers.length ? `<p class="meta">Respuestas de <code>${esc(c.agent.file)}</code>.</p>` :
+    `<div class="note">Para ver qué definición usa el agente: <code>make case-ask CASE=${parseInt(c.id)}</code> y después <code>make demo-data</code>.</div>`;
+  return `<h3>Preguntas al agente</h3><table><tr><th>Pregunta</th><th>Respuesta esperada</th><th>Agente</th></tr>${rows}</table><div style="margin-top:12px">${hint}</div>`;
+}
+function ossieMini() {
+  return `<div class="note">Este caso no pregunta al agente: publica el contrato como Apache Ossie y lo pasa por Snowflake y NVIDIA. Mira la pestaña <b>Compartir con Ossie</b>.</div>`;
+}
+function viewCases() {
+  const c = DATA.cases.find(x => x.id === state.caseId) || DATA.cases[0];
+  state.caseId = c.id;
+  const [cls, txt] = MARK[c.mark];
+  $("#main").innerHTML = `<div class="grid">
+    <div class="list">${DATA.cases.map(x => `<button class="case ${x.id === c.id ? "on" : ""}" data-case="${x.id}">
+      <span class="badge ${MARK[x.mark][0]}">${parseInt(x.id)}</span><span><b>${esc(x.title.replace(/^Caso \d+( \([^)]*\))?\. /, ""))}</b><small>${esc(MARK[x.mark][1])} · ${esc(x.owner)}</small></span></button>`).join("")}</div>
+    <div class="card">
+      <h2>${esc(c.title)}</h2>
+      <div class="meta">${esc(c.owner)} · ${esc(c.problem)}</div>
+      <p>${esc(c.context)}</p>
+      <div class="verdict ${cls}"><span class="badge ${cls}" style="background:#fff">${txt}</span><span>${esc(c.verdict)}</span></div>
+      ${c.evidence?.length ? `<h3>Evidencia sin ontología (SQL determinista)</h3>${bars(c)}` : ""}
+      ${c.questions ? agentTable(c) : ossieMini()}
+    </div></div>`;
+  document.querySelectorAll("[data-case]").forEach(b => b.onclick = () => { state.caseId = b.dataset.case; viewCases(); });
+}
+
+/* ---------- Ontología ---------- */
+const DOMAINS = ["crm", "ecommerce", "pos", "finance", "inventory", "marketing"];
+const DNAME = {crm: "CRM", ecommerce: "E-commerce", pos: "Tiendas (POS)", finance: "Finanzas", inventory: "Inventario", marketing: "Marketing"};
+function tablesAt(v) {
+  const k = DATA.contract, all = new Set(Object.keys(DATA.schema.tables));
+  k.versions.forEach(x => (x.schema?.added || []).forEach(t => all.add(t)));
+  return [...all].filter(t => {
+    for (const x of k.versions) {
+      if ((x.schema?.added || []).includes(t) && cmp(v, x.version) < 0) return false;
+      if ((x.schema?.removed || []).includes(t) && cmp(v, x.version) >= 0) return false;
+    }
+    return true;
+  }).sort();
+}
+function graphModel(v) {
+  const k = DATA.contract, tables = tablesAt(v);
+  const concept = {}, metrics = {};
+  k.concepts.forEach(c => { const s = stateAt(c, v); if (s !== "absent") concept[c.source] = {...resolved(c, v), status: s}; });
+  k.metrics.forEach(m => { const s = stateAt(m, v); if (s !== "absent" && s !== "retired") (metrics[m.source] ||= []).push({...resolved(m, v), status: s}); });
+  const has = new Set(tables);
+  const fks = DATA.schema.foreign_keys.filter(([a, b]) => has.has(a) && has.has(b) && a !== b).map(([a, b]) => ({a, b, kind: "fk"}));
+  const curated = k.relationships.filter(r => stateAt(r, v) === "active").map(r => ({a: r.from.split(".").slice(0, 2).join("."), b: r.to.split(".").slice(0, 2).join("."), kind: "curated", label: `${r.from.split(".")[2]} = ${r.to.split(".")[2]}`}))
+    .filter(e => has.has(e.a) && has.has(e.b));
+  return {tables, concept, metrics, edges: [...fks, ...curated]};
+}
+function viewGraph() {
+  const versions = DATA.contract.versions.map(x => x.version);
+  state.version ||= versions[0];
+  const g = graphModel(state.version);
+  const W = 860, colW = W / DOMAINS.length, rowH = 50, top = 40;
+  const pos = {};
+  DOMAINS.forEach((d, i) => g.tables.filter(t => t.startsWith(d + ".")).forEach((t, j) => pos[t] = {x: i * colW + colW / 2, y: top + j * rowH + 20}));
+  const H = Math.max(...Object.values(pos).map(p => p.y)) + 40;
+  const color = t => { const c = g.concept[t]; return !c ? ["#fff", "#9aa8b8"] : c.status === "deprecated" ? ["#fdf3dc", "#a66a00"] : ["#e6f4ec", "#1f8a5b"]; };
+  const edge = e => {
+    const p = pos[e.a], q = pos[e.b]; if (!p || !q) return "";
+    const same = Math.abs(p.x - q.x) < 1, mx = (p.x + q.x) / 2, my = (p.y + q.y) / 2 - (same ? 0 : 30);
+    const d = same ? `M${p.x - 62},${p.y} C${p.x - 95},${p.y} ${q.x - 95},${q.y} ${q.x - 62},${q.y}` : `M${p.x},${p.y} Q${mx},${my} ${q.x},${q.y}`;
+    const hl = state.node && (e.a === state.node || e.b === state.node);
+    return e.kind === "curated" ? `<path d="${d}" fill="none" stroke="#2457c5" stroke-width="${hl ? 2.6 : 1.6}" stroke-dasharray="5 4" opacity="${state.node && !hl ? .2 : .85}"/>`
+      : `<path d="${d}" fill="none" stroke="#b5bfca" stroke-width="${hl ? 2 : 1}" opacity="${state.node && !hl ? .25 : 1}"/>`;
+  };
+  const svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Grafo de la ontología de NovaRetail">
+    ${DOMAINS.map((d, i) => `<text x="${i * colW + colW / 2}" y="18" text-anchor="middle" fill="#5d6b7a" font-weight="600">${DNAME[d]}</text>`).join("")}
+    ${g.edges.map(edge).join("")}
+    ${g.tables.map(t => { const p = pos[t], [bg, fg] = color(t), c = g.concept[t], m = (g.metrics[t] || []).length, sel = state.node === t;
+      return `<g class="node" data-node="${t}"><rect x="${p.x - 62}" y="${p.y - 15}" width="124" height="30" rx="7" fill="${bg}" stroke="${sel ? "#2457c5" : fg}" stroke-width="${sel ? 2.5 : 1.2}" ${c ? "" : 'stroke-dasharray="3 3"'}/>
+      <text x="${p.x}" y="${p.y + 4}" text-anchor="middle" fill="#16202c">${esc(c ? c.name : t.split(".")[1])}</text>
+      ${m ? `<circle cx="${p.x + 58}" cy="${p.y - 13}" r="8" fill="#2457c5"/><text x="${p.x + 58}" y="${p.y - 9}" text-anchor="middle" fill="#fff" font-size="10">${m}</text>` : ""}</g>`; }).join("")}
+  </svg>`;
+  const n = state.node && g.tables.includes(state.node) ? state.node : null;
+  const c = n && g.concept[n], ms = n ? g.metrics[n] || [] : [];
+  const rels = n ? g.edges.filter(e => e.a === n || e.b === n) : [];
+  const side = n ? `<h2 style="font-size:18px">${esc(c ? c.name : n)}</h2><div class="meta"><code>${esc(n)}</code></div>
+    ${c ? `<span class="badge ${c.status === "deprecated" ? "partial" : "yes"}">${c.status === "deprecated" ? "Deprecado" : "Curado"} desde ${esc(c.since)}</span><p>${esc(c.description)}</p>` : `<span class="badge" style="background:#eef1f4">Solo borrador automático</span><p class="meta">NVIDIA genera un término para esta tabla, pero ningún experto lo ha curado.</p>`}
+    ${ms.length ? `<h3>Métricas</h3>${ms.map(m => `<div style="margin-bottom:10px"><b>${esc(m.name)}</b> ${m.status === "deprecated" ? `<span class="chip dep">deprecada → ${esc(m.replaced_by)}</span>` : ""}<div class="meta" style="margin:2px 0">${esc(m.description)}</div><pre>${esc(m.sql)}</pre></div>`).join("")}` : ""}
+    ${rels.length ? `<h3>Relaciones</h3>${rels.map(e => `<div style="font-size:14px">${e.kind === "curated" ? "🔗 puente curado" : "FK"}: <code>${esc(e.a === n ? e.b : e.a)}</code>${e.label ? ` <span class="meta">(${esc(e.label)})</span>` : ""}</div>`).join("")}` : ""}`
+    : `<h2 style="font-size:18px">Cómo leer el grafo</h2><p class="meta">Cada caja es una tabla de un sistema. Las verdes tienen un concepto curado por un experto; las punteadas solo tienen el borrador automático de NVIDIA. Las líneas azules discontinuas son puentes curados: relaciones de negocio que <b>no existen como clave foránea</b> (identidades del cliente, SKU). Sin ellas, un agente no sabe cruzar sistemas (caso 2).</p><p class="meta">Haz clic en una caja para ver su definición y sus métricas. Cambia de versión para ver cómo evoluciona.</p>`;
+  $("#main").innerHTML = `<div class="toolbar"><span class="meta" style="margin:0">Versión del contrato</span>
+    <div class="seg">${versions.map(v => `<button data-ver="${v}" class="${v === state.version ? "on" : ""}">${v}</button>`).join("")}</div>
+    <div class="legend"><span><i class="dot" style="background:#e6f4ec;border:1px solid #1f8a5b"></i>Curado</span><span><i class="dot" style="background:#fdf3dc;border:1px solid #a66a00"></i>Deprecado</span><span><i class="dot" style="background:#fff;border:1px dashed #9aa8b8"></i>Borrador automático</span><span><i class="dot" style="background:#2457c5"></i>Nº de métricas</span><span><i class="dot" style="background:none;border-top:2px dashed #2457c5;height:0;width:16px;border-radius:0"></i>Puente curado</span></div></div>
+    <div class="graphwrap"><div class="card" style="padding:12px">${svg}</div><div class="card">${side}</div></div>`;
+  document.querySelectorAll("[data-ver]").forEach(b => b.onclick = () => { state.version = b.dataset.ver; viewGraph(); });
+  document.querySelectorAll("[data-node]").forEach(el => el.onclick = () => { state.node = state.node === el.dataset.node ? null : el.dataset.node; viewGraph(); });
+}
+
+/* ---------- Ciclo de vida ---------- */
+function viewLife() {
+  const k = DATA.contract, items = [...k.concepts.map(x => ({...x, kind: "concepto"})), ...k.metrics.map(x => ({...x, kind: "métrica"})), ...k.relationships.map(x => ({...x, kind: "relación", name: `${x.from} → ${x.to}`}))];
+  const nm = x => x.name || x.source;
+  const cards = k.versions.map(v => {
+    const born = items.filter(x => x.since === v.version && v.version !== k.versions[0].version);
+    const dep = items.filter(x => x.deprecated_in === v.version), ret = items.filter(x => x.retired_in === v.version);
+    const rev = items.filter(x => (x.revisions || []).some(r => r.version === v.version));
+    const first = v.version === k.versions[0].version;
+    const s = v.schema || {};
+    return `<div class="card ver"><div class="eyebrow">${esc(v.date)} · ${esc(v.owner)}</div><h4>${esc(v.version)}</h4><p>${esc(v.change)}</p>
+      ${s.added || s.renamed || s.removed ? `<div class="meta" style="margin:6px 0 2px">Cambio en la fuente</div>${(s.added || []).map(t => `<span class="chip born">+ ${esc(t)}</span>`).join("")}${(s.renamed || []).map(t => `<span class="chip rev">${esc(t)}</span>`).join("")}${(s.removed || []).map(t => `<span class="chip ret">− ${esc(t)}</span>`).join("")}` : ""}
+      <div class="meta" style="margin:8px 0 2px">Cambio en la ontología</div>
+      ${first ? `<span class="chip born">${k.concepts.filter(x => x.since === v.version).length} conceptos</span><span class="chip born">${k.metrics.filter(x => x.since === v.version).length} métricas</span>` : ""}
+      ${born.map(x => `<span class="chip born">nace ${esc(x.kind)}: ${esc(nm(x))}</span>`).join("")}
+      ${rev.map(x => `<span class="chip rev">revisa ${esc(x.kind)}: ${esc(nm(x))}</span>`).join("")}
+      ${dep.map(x => `<span class="chip dep">depreca: ${esc(nm(x))}</span>`).join("")}
+      ${ret.map(x => `<span class="chip ret">retira ${esc(x.kind)}: ${esc(nm(x))}</span>`).join("")}</div>`;
+  }).join("");
+  const phases = [["Borrador automático", "NVIDIA cataloga, perfila y nombra términos", "auto"], ["Curación", "Expertos escriben definiciones (contrato en Git)", "human"], ["Certificación", "Revisión humana explícita", "human"],
+    ["Cambio de esquema", "Recompilar; detectar deriva; corregir métricas rotas", "both"], ["Cambio de negocio", "Nueva definición; deprecar la anterior. Ninguna herramienta lo detecta", "human"], ["Retirada", "Borrar lo deprecado tras el periodo de gracia; limpiar huérfanos", "both"]];
+  const who = {auto: ["yes", "NVIDIA"], human: ["partial", "Persona"], both: ["", "Ambos"]};
+  $("#main").innerHTML = `<div class="card" style="margin-bottom:16px"><h2>Quién hace qué en el ciclo de vida</h2>
+    <table><tr><th>Fase</th><th>Qué pasa</th><th>Quién</th></tr>${phases.map(([a, b, c]) => `<tr><td><b>${a}</b></td><td>${b}</td><td><span class="badge ${who[c][0]}" style="${c === "both" ? "background:#eef1f4" : ""}">${who[c][1]}</span></td></tr>`).join("")}</table>
+    <p class="meta" style="margin-top:12px">NVIDIA v1.4.0 no tiene un estado "deprecado": la PoC lo modela con nombre, descripción, certificación retirada y la etiqueta <code>deprecated</code>. <code>make lifecycle-drift</code> detecta curación sobrescrita, métricas rotas y términos huérfanos.</p></div>
+    <h3>Versiones del contrato curado</h3><div class="timeline">${cards}</div>`;
+}
+
+/* ---------- Ossie ---------- */
+function viewOssie() {
+  const o = DATA.ossie;
+  if (!o) { $("#main").innerHTML = `<div class="card"><div class="note">Ejecuta <code>make ossie-tools ossie-publish ossie-roundtrip</code> y después <code>make demo-data</code>.</div></div>`; return; }
+  const platforms = ["snowflake", "nvidia"].filter(k => o[k]);
+  const elements = o[platforms[0]].rows.map(r => r.element);
+  const stack = r => { if (!r || !r.total) return `<span class="meta">—</span>`; const p = x => x / r.total * 100;
+    return `<div class="stack" title="intacto ${r.intact} · cambia ${r.changed} · se pierde ${r.lost} de ${r.total}"><i style="width:${p(r.intact)}%;background:#1f8a5b"></i><i style="width:${p(r.changed)}%;background:#e0a526"></i><i style="width:${p(r.lost)}%;background:#c75a46"></i></div><span class="meta" style="font-size:12px">${r.intact} / ${r.changed} / ${r.lost} de ${r.total}</span>`; };
+  $("#main").innerHTML = `<div class="card" style="margin-bottom:16px"><h2>¿Puede Apache Ossie ser la fuente de verdad?</h2>
+    <p>El contrato curado se publica como Apache Ossie y se pasa por los conversores oficiales hacia Snowflake Cortex Analyst y NVIDIA Auto-Ontology, y de vuelta. Así se ve qué conocimiento sobrevive al compartirse.</p>
+    <div class="flow"><span class="box">Contrato en Git<br><small class="meta">contenido + gobierno</small></span><span class="arrow">→</span><span class="box">Ossie 0.3.0.dev0<br><small class="meta">validado</small></span><span class="arrow">→</span><span class="box">Snowflake · NVIDIA</span><span class="arrow">→</span><span class="box">Ossie de vuelta</span><span class="arrow">→</span><span class="box"><b>¿Qué se ha perdido?</b></span></div></div>
+    <div class="card"><div class="legend" style="margin-bottom:10px"><span><i class="dot" style="background:#1f8a5b"></i>Intacto</span><span><i class="dot" style="background:#e0a526"></i>Llega cambiado</span><span><i class="dot" style="background:#c75a46"></i>Se pierde</span></div>
+    <table><tr><th>Elemento</th>${platforms.map(k => `<th>${esc(o[k].label)}</th>`).join("")}</tr>
+    ${elements.map(el => `<tr><td>${esc(el)}</td>${platforms.map(k => `<td>${stack(o[k].rows.find(r => r.element === el))}${(o[k].rows.find(r => r.element === el)?.notes || "").includes("rotas") ? `<div class="err">${esc(o[k].rows.find(r => r.element === el).notes.split("; ")[1]).replace(/`([^`]+)`/g, "<code>$1</code>")}</div>` : ""}</td>`).join("")}</tr>`).join("")}</table>
+    <h3>Conclusión</h3><ul>
+      <li><b>La estructura viaja bien:</b> datasets, campos, claves y relaciones, incluidos los puentes de identidad.</li>
+      <li><b>Las métricas no viajan limpias:</b> pierden la forma portable o desaparecen, y alguna llega rota.</li>
+      <li><b>El gobierno no viaja nunca:</b> versión, estado, responsable y deprecación se quedan en Git.</li>
+      <li>Ossie es el formato para <b>compartir</b>; la fuente de verdad es quien lo escribe y lo gobierna.</li></ul></div>`;
+}
+
+const VIEWS = {cases: viewCases, graph: viewGraph, life: viewLife, ossie: viewOssie};
+function show(v) { state.view = v; document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.view === v)); VIEWS[v](); }
+document.querySelectorAll("#nav button").forEach(b => b.onclick = () => show(b.dataset.view));
+const embedded = document.getElementById("demo-data");
+(embedded ? Promise.resolve(JSON.parse(embedded.textContent)) : fetch("data.json").then(r => r.json())).then(d => { DATA = d; tiles(); show("cases"); })
+  .catch(e => { $("#main").innerHTML = `<div class="card err">No se pudo cargar data.json (${esc(e.message)}). Ejecuta <code>make demo</code>.</div>`; });
+</script>
+</body>
+</html>

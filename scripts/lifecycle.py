@@ -15,7 +15,7 @@ from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-sys.path.insert(0, str(ROOT / "enrichment"))
+sys.path.insert(0, str(ROOT / "knowledge"))
 from adapter import at_version, latest_version, load_contract, managed_base  # noqa: E402
 
 OUT = ROOT / "lab/lifecycle"

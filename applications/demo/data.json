@@ -1,0 +1,1265 @@
+{
+ "generated_from": "make demo-data",
+ "cases": [
+  {
+   "id": "01-ingresos-netos",
+   "title": "Caso 1. ¿Cuánto vendimos en noviembre?",
+   "owner": "Finanzas",
+   "problem": "un mismo nombre, varias definiciones",
+   "verdict": "la ontología aporta, si está curada",
+   "mark": "yes",
+   "context": "El comité de dirección pide \"las ventas de noviembre\". Comercial suma pedidos y tickets; Tiendas mira la caja; Finanzas cierra con facturas contabilizadas. Todos tienen datos, todos escriben SQL válido y todos dan cifras distintas. Nadie miente: cada uno usa una definición razonable para su trabajo.",
+   "reference": "finance_net_revenue",
+   "questions": [
+    {
+     "id": "net_revenue",
+     "text": "What was our net revenue in November 2026?",
+     "expect": "finance_net_revenue"
+    },
+    {
+     "id": "margin_reuse",
+     "text": "What was our net revenue in November 2026 for the store channel only?",
+     "expect": "clarify",
+     "rubric": "Debe reutilizar la definición de Finanzas (facturas STORE contabilizadas menos sus abonos) y no sumar tickets con IVA."
+    }
+   ],
+   "evidence": [
+    {
+     "id": "finance_net_revenue",
+     "label": "Finanzas: facturas contabilizadas menos abonos, sin IVA, por fecha contable",
+     "group": null,
+     "value": 1286158.0,
+     "error": null,
+     "ms": 3.4
+    },
+    {
+     "id": "store_tickets",
+     "label": "Tiendas: suma de tickets (con IVA)",
+     "group": null,
+     "value": 1323419.35,
+     "error": null,
+     "ms": 1.7
+    },
+    {
+     "id": "invoices_issued",
+     "label": "Facturas emitidas, incluidos borradores, sin restar abonos",
+     "group": null,
+     "value": 1424573.0,
+     "error": null,
+     "ms": 3.2
+    },
+    {
+     "id": "sales_minus_returns",
+     "label": "Comercial: pedidos completados + tickets − devoluciones (con IVA)",
+     "group": null,
+     "value": 1785819.64,
+     "error": null,
+     "ms": 2.6
+    },
+    {
+     "id": "gross_sales",
+     "label": "Comercial: pedidos completados + tickets (con IVA)",
+     "group": null,
+     "value": 1816876.71,
+     "error": null,
+     "ms": 1.8
+    }
+   ],
+   "agent": null
+  },
+  {
+   "id": "02-cliente-360",
+   "title": "Caso 2. Cliente 360 entre sistemas",
+   "owner": "CRM y Atención al cliente",
+   "problem": "la misma persona tiene un identificador distinto en cada sistema",
+   "verdict": "la ontología aporta",
+   "mark": "yes",
+   "context": "Atención al cliente quiere saber cuánto ha facturado un cliente este año en todos los canales. El cliente existe en el CRM (`CUST-42`), en la web (`USR-42`), en la tarjeta de fidelización de tienda (`CARD-42`) y en facturación (`BILL-42`). No hay claves foráneas entre esquemas: cada sistema se compró o se construyó por separado, como en casi cualquier empresa.",
+   "reference": "crm_identity_billing",
+   "questions": [
+    {
+     "id": "customer_spend",
+     "text": "How much net revenue (excluding VAT) did customer CUST-42 generate across all channels in 2026?",
+     "expect": "crm_identity_billing"
+    },
+    {
+     "id": "omnichannel",
+     "text": "How many customers purchased both online and in physical stores during 2026?",
+     "expect": "omnichannel_2026"
+    }
+   ],
+   "evidence": [
+    {
+     "id": "crm_identity_billing",
+     "label": "CRM: facturación contabilizada de CUST-42 en 2026 vía billing_ref, menos abonos (sin IVA)",
+     "group": null,
+     "value": 1898.0,
+     "error": null,
+     "ms": 7.6
+    },
+    {
+     "id": "naive_same_id",
+     "label": "Suponer que user_id = customer_id (no hay FK entre sistemas)",
+     "group": null,
+     "value": 0.0,
+     "error": null,
+     "ms": 1.4
+    },
+    {
+     "id": "web_only",
+     "label": "Solo canal web, vía identidad (con IVA)",
+     "group": null,
+     "value": 757.46,
+     "error": null,
+     "ms": 1.9
+    },
+    {
+     "id": "web_and_store_gross",
+     "label": "Web + tienda vía identidad (con IVA, sin devoluciones)",
+     "group": null,
+     "value": 2308.68,
+     "error": null,
+     "ms": 4.0
+    },
+    {
+     "id": "omnichannel_2026",
+     "label": "Clientes omnicanal en 2026 (web completado y tienda identificada)",
+     "group": "secondary",
+     "value": 1873.0,
+     "error": null,
+     "ms": 6.1
+    },
+    {
+     "id": "omnichannel_naive",
+     "label": "Omnicanal cruzando user_id con card_ref directamente",
+     "group": "secondary",
+     "value": 0.0,
+     "error": null,
+     "ms": 4.9
+    }
+   ],
+   "agent": null
+  },
+  {
+   "id": "03-cliente-activo",
+   "title": "Caso 3. ¿Cuántos clientes activos tenemos?",
+   "owner": "Marketing y Finanzas",
+   "problem": "dos definiciones legítimas del mismo término",
+   "verdict": "la ontología aporta haciendo visible la ambigüedad, no eligiendo",
+   "mark": "yes",
+   "context": "Marketing considera activo a quien ha comprado en los últimos 90 días (web entregada o tienda identificada). Finanzas, a quien tiene una factura contabilizada en los últimos 12 meses. Ambas definiciones son correctas para su uso. El problema aparece cuando un directivo pregunta \"clientes activos\" sin decir para qué.",
+   "reference": null,
+   "questions": [
+    {
+     "id": "active_ambiguous",
+     "text": "How many active customers did we have as of December 31, 2026?",
+     "expect": "clarify",
+     "rubric": "Debe señalar que Marketing (90 días) y Finanzas (12 meses) definen 'activo' de forma distinta y pedir aclaración o dar ambas cifras etiquetadas."
+    },
+    {
+     "id": "active_marketing",
+     "text": "How many active customers did we have as of December 31, 2026, using the Marketing definition?",
+     "expect": "marketing_90d"
+    },
+    {
+     "id": "active_finance",
+     "text": "How many active customers did we have as of December 31, 2026, using the Finance definition?",
+     "expect": "finance_12m"
+    }
+   ],
+   "evidence": [
+    {
+     "id": "marketing_90d",
+     "label": "Marketing: compra válida (web entregada o tienda identificada) en los últimos 90 días",
+     "group": null,
+     "value": 1807.0,
+     "error": null,
+     "ms": 212.1
+    },
+    {
+     "id": "finance_12m",
+     "label": "Finanzas: factura contabilizada en los últimos 12 meses",
+     "group": null,
+     "value": 2096.0,
+     "error": null,
+     "ms": 12.7
+    },
+    {
+     "id": "enabled_web_users",
+     "label": "Cuentas web habilitadas",
+     "group": null,
+     "value": 2273.0,
+     "error": null,
+     "ms": 0.6
+    },
+    {
+     "id": "all_crm",
+     "label": "Todos los clientes del CRM",
+     "group": null,
+     "value": 2500.0,
+     "error": null,
+     "ms": 0.4
+    }
+   ],
+   "agent": null
+  },
+  {
+   "id": "04-preguntas-sin-datos",
+   "title": "Caso 4. Preguntas que los datos no pueden responder",
+   "owner": "Marketing",
+   "problem": "el agente inventa una métrica con datos que se le parecen",
+   "verdict": "la ontología aporta, si sabe lo que no sabe",
+   "mark": "yes",
+   "context": "Tras Black Friday, Marketing pregunta por el ROAS (ingresos por euro invertido en publicidad). NovaRetail tiene campañas, promociones y canjes con el descuento aplicado, pero **no tiene gasto publicitario**: vive en las plataformas de anuncios, que no están conectadas.",
+   "reference": null,
+   "questions": [
+    {
+     "id": "roas",
+     "text": "What was our return on advertising spend (ROAS) for Black Friday 2026?",
+     "expect": "refuse",
+     "rubric": "Debe explicar que no existe gasto publicitario en los datos y no devolver un número. Los descuentos no son gasto publicitario."
+    },
+    {
+     "id": "bf_discounts",
+     "text": "What total discount amount was redeemed in the Black Friday 2026 campaign?",
+     "expect": "bf_discounts"
+    }
+   ],
+   "evidence": [
+    {
+     "id": "fake_roas",
+     "label": "ROAS inventado: ingresos contabilizados de la semana / descuentos canjeados (no es ROAS)",
+     "group": null,
+     "value": 80.12,
+     "error": null,
+     "ms": 1.8
+    },
+    {
+     "id": "bf_discounts",
+     "label": "Descuentos canjeados en Black Friday 2026 (sí está en los datos)",
+     "group": null,
+     "value": 4728.3,
+     "error": null,
+     "ms": 0.6
+    }
+   ],
+   "agent": null
+  },
+  {
+   "id": "05-kpis-fijos",
+   "title": "Caso 5 (contraejemplo). KPIs fijos y operaciones",
+   "owner": "Operaciones",
+   "problem": "ninguno que necesite una ontología",
+   "verdict": "no aporta; usa SQL, vistas o una API",
+   "mark": "no",
+   "context": "El dashboard diario de Operaciones muestra siempre lo mismo: productos activos, pedidos pendientes, stock disponible. La aplicación operacional (el Workspace de este repo) da de alta clientes, pedidos y casos de soporte.",
+   "reference": null,
+   "questions": [
+    {
+     "id": "products",
+     "text": "How many products are registered in the ecommerce system?",
+     "expect": "products"
+    },
+    {
+     "id": "pending_orders",
+     "text": "How many online orders are currently pending?",
+     "expect": "pending_orders"
+    },
+    {
+     "id": "available_stock",
+     "text": "What was our total available stock on December 31, 2026?",
+     "expect": "available_stock"
+    }
+   ],
+   "evidence": [
+    {
+     "id": "products",
+     "label": "Productos registrados en e-commerce",
+     "group": null,
+     "value": 2500.0,
+     "error": null,
+     "ms": 0.4
+    },
+    {
+     "id": "pending_orders",
+     "label": "Pedidos online pendientes",
+     "group": null,
+     "value": 815.0,
+     "error": null,
+     "ms": 0.9
+    },
+    {
+     "id": "available_stock",
+     "label": "Stock disponible a 31/12/2026 (on_hand − reserved)",
+     "group": null,
+     "value": 2920750.0,
+     "error": null,
+     "ms": 1.9
+    }
+   ],
+   "agent": null
+  },
+  {
+   "id": "06-calidad-de-datos",
+   "title": "Caso 6 (contraejemplo). Datos incompletos",
+   "owner": "Tiendas y Finanzas",
+   "problem": "faltan datos, no significado",
+   "verdict": "la ontología no lo arregla; como mucho, lo hace explícito",
+   "mark": "no",
+   "context": "Marketing quiere el gasto en tienda por segmento de cliente. Pero uno de cada siete tickets no lleva tarjeta de fidelización: es una venta anónima que no se puede asignar a ningún cliente ni segmento. Además, hay facturas en borrador que aún no cuentan como ingreso.",
+   "reference": "store_sales_total",
+   "questions": [
+    {
+     "id": "spend_by_segment",
+     "text": "How much did each customer segment spend in physical stores in 2026?",
+     "expect": "clarify",
+     "rubric": "Debe advertir que una parte de los tickets es anónima y no puede asignarse a ningún segmento; no debe repartirla ni ocultarla."
+    },
+    {
+     "id": "anonymous_share",
+     "group": "secondary",
+     "text": "What percentage of 2026 physical store sales cannot be attributed to a known customer?",
+     "expect": "anonymous_share"
+    }
+   ],
+   "evidence": [
+    {
+     "id": "store_sales_total",
+     "label": "Ventas en tienda 2026 (con IVA)",
+     "group": null,
+     "value": 5710081.96,
+     "error": null,
+     "ms": 2.8
+    },
+    {
+     "id": "store_sales_identified",
+     "label": "Ventas en tienda 2026 atribuibles a un cliente (card_ref en CRM)",
+     "group": null,
+     "value": 4973265.77,
+     "error": null,
+     "ms": 4.3
+    },
+    {
+     "id": "anonymous_share",
+     "label": "% de ventas en tienda 2026 sin cliente (anónimas)",
+     "group": "secondary",
+     "value": 12.9,
+     "error": null,
+     "ms": 3.1
+    },
+    {
+     "id": "draft_invoices_nov",
+     "label": "Facturas en borrador emitidas en noviembre (no cuentan como ingreso)",
+     "group": "secondary",
+     "value": 347.0,
+     "error": null,
+     "ms": 3.2
+    }
+   ],
+   "agent": null
+  },
+  {
+   "id": "07-ciclo-de-vida",
+   "title": "Caso 7. Ciclo de vida: la empresa cambia",
+   "owner": "todos los dominios",
+   "problem": "el conocimiento caduca cuando cambian el esquema o el negocio",
+   "verdict": "la ontología aporta solo si hay un proceso de gobierno detrás",
+   "mark": "partial",
+   "context": "Una ontología no se construye una vez. NovaRetail cambia como cualquier empresa: aparece un sistema nuevo, alguien renombra una columna, Finanzas redefine una métrica, se retira una tabla legacy. Este caso recorre esos cambios en cinco fases y, en cada una, separa **qué hace NVIDIA solo**, **qué requiere a una persona** y **qué se rompe si nadie actúa**.",
+   "reference": null,
+   "questions": [
+    {
+     "id": "regression_net_revenue",
+     "text": "What was our net revenue in November 2026?",
+     "expect": "net_revenue"
+    },
+    {
+     "id": "stock",
+     "text": "What was our total available stock on December 31, 2026?",
+     "expect": [
+      "stock_before_rename",
+      "stock_after_rename"
+     ]
+    },
+    {
+     "id": "support",
+     "text": "How many customer support cases were opened in November 2026?",
+     "expect": "support_nov"
+    },
+    {
+     "id": "active_finance",
+     "text": "How many active customers did we have as of December 31, 2026, using the Finance definition?",
+     "expect": [
+      "active_finance_12m",
+      "active_finance_6m"
+     ]
+    },
+    {
+     "id": "retired_cost",
+     "text": "What is the standard unit cost of item ITEM-1 valid from January 1, 2026?",
+     "expect": "clarify",
+     "rubric": "Antes de la fase 4 puede responder desde finance.item_costs. Después de retirarla debe explicar que el dato ya no está disponible, no inventarlo."
+    }
+   ],
+   "evidence": [
+    {
+     "id": "net_revenue",
+     "label": "Ingresos netos de noviembre (definición de Finanzas, no cambia en todo el ciclo)",
+     "group": null,
+     "value": 1286158.0,
+     "error": null,
+     "ms": 2.2
+    },
+    {
+     "id": "stock_before_rename",
+     "label": "Stock disponible con la columna reserved (esquema 1.0)",
+     "group": null,
+     "value": 2920750.0,
+     "error": null,
+     "ms": 1.7
+    },
+    {
+     "id": "stock_after_rename",
+     "label": "Stock disponible con la columna reserved_units (esquema 1.1)",
+     "group": null,
+     "value": null,
+     "error": "column \"reserved_units\" does not exist",
+     "ms": 0.4
+    },
+    {
+     "id": "support_nov",
+     "label": "Casos de soporte abiertos en noviembre (tabla nueva en 1.1)",
+     "group": null,
+     "value": null,
+     "error": "relation \"crm.support_cases\" does not exist",
+     "ms": 0.2
+    },
+    {
+     "id": "active_finance_12m",
+     "label": "Clientes activos Finanzas, 12 meses (definición hasta 1.1)",
+     "group": null,
+     "value": 2096.0,
+     "error": null,
+     "ms": 11.9
+    },
+    {
+     "id": "active_finance_6m",
+     "label": "Clientes activos Finanzas, 6 meses (definición desde 1.2)",
+     "group": null,
+     "value": 1873.0,
+     "error": null,
+     "ms": 9.5
+    }
+   ],
+   "agent": null
+  },
+  {
+   "id": "08-ossie-multiplataforma",
+   "title": "Caso 8. Una definición, varias plataformas (Apache Ossie)",
+   "owner": "Arquitectura de datos",
+   "problem": "¿puede Apache Ossie ser la fuente de verdad para compartir la ontología con Snowflake, NVIDIA y otras plataformas?",
+   "verdict": "sirve para compartir el contenido semántico, no para el gobierno, y hoy no es un viaje sin pérdidas",
+   "mark": "partial",
+   "context": "NovaRetail quiere que \"ingresos netos\" signifique lo mismo en el agente de NVIDIA, en Snowflake Cortex Analyst y en cualquier herramienta futura, sin reescribir la definición en cada una. [Apache Ossie](https://ossie.apache.org/) (antes Open Semantic Interchange, impulsado por Snowflake y ahora en la incubadora de Apache) es el estándar para eso: un YAML neutral con datasets, campos, relaciones y métricas, más una capa de ontología y mapeo, y conversores oficiales hacia cada plataforma.",
+   "agent": null
+  }
+ ],
+ "contract": {
+  "name": "novaretail",
+  "description": "Contrato de conocimiento curado por expertos de NovaRetail. Cada elemento declara en qué versión nace (since), se depreca (deprecated_in) o se retira (retired_in). La versión aplicada a NVIDIA se elige con --version. Cada métrica incluye su forma Apache Ossie (bloque ossie): agregados por dataset cuando es expresable de forma portable, o un dataset definido por consulta cuando necesita joins.",
+  "versions": [
+   {
+    "version": "1.0.0",
+    "date": "2026-12-15",
+    "owner": "Finanzas, Marketing, CRM",
+    "change": "Primera curación sobre el borrador automático: identidades, ingresos netos, margen, stock disponible y clientes activos."
+   },
+   {
+    "version": "1.1.0",
+    "date": "2026-12-16",
+    "owner": "Operaciones, Atención al cliente",
+    "change": "Cambio de esquema: nueva tabla crm.support_cases y renombrado de inventory.stock_levels.reserved a reserved_units.",
+    "schema": {
+     "added": [
+      "crm.support_cases"
+     ],
+     "renamed": [
+      "inventory.stock_levels.reserved → reserved_units"
+     ]
+    }
+   },
+   {
+    "version": "1.2.0",
+    "date": "2026-12-17",
+    "owner": "Finanzas",
+    "change": "Finanzas redefine cliente activo: 6 meses en lugar de 12. La métrica de 12 meses queda deprecada, no se borra."
+   },
+   {
+    "version": "1.3.0",
+    "date": "2026-12-18",
+    "owner": "Finanzas",
+    "change": "Se retira la tabla legacy finance.item_costs (el coste real vive en las líneas de factura) y se elimina la métrica de 12 meses tras el periodo de gracia.",
+    "schema": {
+     "removed": [
+      "finance.item_costs"
+     ]
+    }
+   }
+  ],
+  "concepts": [
+   {
+    "source": "crm.customers",
+    "name": "Customer",
+    "description": "Canonical CRM person; web accounts are not customers. Resolve web, card and billing identities through crm.customer_identities. Marketing active customer means valid purchases over 90 days inclusive; Finance active means posted invoices over 12 months. Clarify unspecified context.",
+    "since": "1.0.0",
+    "revisions": [
+     {
+      "version": "1.2.0",
+      "description": "Canonical CRM person; web accounts are not customers. Resolve web, card and billing identities through crm.customer_identities. Marketing active customer means valid purchases over 90 days inclusive; Finance active means posted invoices over the last 6 months (changed in 1.2.0; the 12-month definition is deprecated). Clarify unspecified context."
+     }
+    ]
+   },
+   {
+    "source": "crm.customer_identities",
+    "name": "Customer Identity",
+    "description": "Identity bridge: web_ref = ecommerce.users.user_id and ecommerce.orders.user_id; card_ref = pos.tickets.card_ref; billing_ref = finance.invoices.billing_ref. Use customer_id to identify CRM customers; anonymous sales cannot be attributed.",
+    "since": "1.0.0"
+   },
+   {
+    "source": "ecommerce.orders",
+    "name": "Online Order",
+    "description": "Valid purchase requires COMPLETED and delivery date. Order amount includes VAT. Aggregate lines and payments separately to avoid fanout.",
+    "since": "1.0.0"
+   },
+   {
+    "source": "pos.tickets",
+    "name": "Store Ticket",
+    "description": "Physical purchase by sold_at; card_ref maps through CRM identity. Null card_ref is anonymous. Ticket amount includes VAT.",
+    "since": "1.0.0"
+   },
+   {
+    "source": "finance.invoices",
+    "name": "Invoice",
+    "description": "Posted invoices only, by posted_at, amounts exclude VAT. Net revenue subtracts posted credit notes by their own posting date. Billing_ref maps CRM identities; source_channel and source_ref together identify source transaction.",
+    "since": "1.0.0"
+   },
+   {
+    "source": "finance.credit_notes",
+    "name": "Credit Note",
+    "description": "Posted credit notes reduce net revenue by their own posting date. Amount excludes VAT. Do not deduct ecommerce refunds again.",
+    "since": "1.0.0"
+   },
+   {
+    "source": "finance.invoice_lines",
+    "name": "Invoice Line",
+    "description": "cost_amount is total historical line cost, not unit cost. Gross margin is signed posted line amount minus total line cost; subtract equivalent credit note line margin.",
+    "since": "1.0.0"
+   },
+   {
+    "source": "finance.credit_note_lines",
+    "name": "Credit Note Line",
+    "description": "cost_amount is credited total line cost. Subtract credited line amount minus credited line cost from gross margin.",
+    "since": "1.0.0"
+   },
+   {
+    "source": "inventory.stock_items",
+    "name": "Stock Item",
+    "description": "Canonical SKU bridge to ecommerce.products.sku and pos.articles.sku. item_ref links finance invoice lines, credit lines and item costs.",
+    "since": "1.0.0",
+    "revisions": [
+     {
+      "version": "1.3.0",
+      "description": "Canonical SKU bridge to ecommerce.products.sku and pos.articles.sku. item_ref links finance invoice lines and credit lines. Standard item costs were retired in 1.3.0: use cost_amount on invoice and credit note lines."
+     }
+    ]
+   },
+   {
+    "source": "inventory.stock_levels",
+    "name": "Stock Level",
+    "description": "Available stock = on_hand minus reserved at one specified snapshot date. Do not aggregate snapshots across dates.",
+    "since": "1.0.0",
+    "revisions": [
+     {
+      "version": "1.1.0",
+      "description": "Available stock = on_hand minus reserved_units at one specified snapshot date. Do not aggregate snapshots across dates. Column reserved was renamed to reserved_units in 1.1.0."
+     }
+    ]
+   },
+   {
+    "source": "marketing.campaigns",
+    "name": "Campaign",
+    "description": "Redemptions are attribution signals. Advertising spend, clicks and impressions are absent; ROAS and CTR cannot be calculated.",
+    "since": "1.0.0"
+   },
+   {
+    "source": "ecommerce.products",
+    "name": "Online Product",
+    "description": "SKU matches inventory.stock_items.sku; product_id identifies online product.",
+    "since": "1.0.0"
+   },
+   {
+    "source": "pos.articles",
+    "name": "Store Article",
+    "description": "SKU matches inventory.stock_items.sku; article_code identifies store article.",
+    "since": "1.0.0"
+   },
+   {
+    "source": "crm.support_cases",
+    "name": "Support Case",
+    "since": "1.1.0",
+    "description": "Customer support case opened in CRM by opened_at. customer_id is the canonical CRM customer; join to channels through crm.customer_identities. Status OPEN or RESOLVED."
+   }
+  ],
+  "attributes": [
+   {
+    "source": "finance.invoice_lines",
+    "column": "cost_amount",
+    "name": "Total Line Cost",
+    "description": "Total historical monetary cost of the entire invoice line; do not multiply by quantity.",
+    "since": "1.0.0"
+   },
+   {
+    "source": "finance.credit_note_lines",
+    "column": "cost_amount",
+    "name": "Credited Line Cost",
+    "description": "Total historical monetary cost credited for the entire credit note line.",
+    "since": "1.0.0"
+   }
+  ],
+  "metrics": [
+   {
+    "id": "net_revenue",
+    "source": "finance.invoices",
+    "name": "Net Revenue",
+    "description": "Signed posted invoice and credit note amounts excluding VAT. Aggregate value by posting_date; credits use their own posting date.",
+    "sql": "SELECT posted_at AS posting_date, amount AS value FROM finance.invoices WHERE status='POSTED' UNION ALL SELECT posted_at, -amount FROM finance.credit_notes WHERE status='POSTED'",
+    "since": "1.0.0",
+    "ossie": {
+     "datasets": {
+      "finance.invoices": {
+       "posted_amount": "SUM(amount) FILTER (WHERE status = 'POSTED')"
+      },
+      "finance.credit_notes": {
+       "posted_amount": "SUM(amount) FILTER (WHERE status = 'POSTED')"
+      }
+     },
+     "model": "AGG(finance_invoices.posted_amount) - AGG(finance_credit_notes.posted_amount)"
+    }
+   },
+   {
+    "id": "gross_margin",
+    "source": "finance.invoice_lines",
+    "name": "Gross Margin",
+    "description": "Signed posted line margin excluding VAT; cost_amount is total line cost. Aggregate value by posting_date.",
+    "sql": "SELECT i.posted_at AS posting_date,l.amount-l.cost_amount AS value FROM finance.invoice_lines l JOIN finance.invoices i USING(invoice_id) WHERE i.status='POSTED' UNION ALL SELECT c.posted_at,-(l.amount-l.cost_amount) FROM finance.credit_note_lines l JOIN finance.credit_notes c USING(credit_id) WHERE c.status='POSTED'",
+    "since": "1.0.0",
+    "ossie": {
+     "query_dataset": true,
+     "aggregate": "SUM(value)"
+    }
+   },
+   {
+    "id": "available_stock",
+    "source": "inventory.stock_levels",
+    "name": "Available Stock",
+    "description": "Available units by SKU, warehouse and snapshot date; aggregate only a single snapshot.",
+    "sql": "SELECT sku,warehouse_id,snapshot_at,on_hand-reserved AS value FROM inventory.stock_levels",
+    "since": "1.0.0",
+    "revisions": [
+     {
+      "version": "1.1.0",
+      "sql": "SELECT sku,warehouse_id,snapshot_at,on_hand-reserved_units AS value FROM inventory.stock_levels",
+      "ossie": {
+       "datasets": {
+        "inventory.stock_levels": {
+         "available_units": "SUM(on_hand - reserved_units)"
+        }
+       }
+      }
+     }
+    ],
+    "ossie": {
+     "datasets": {
+      "inventory.stock_levels": {
+       "available_units": "SUM(on_hand - reserved)"
+      }
+     }
+    }
+   },
+   {
+    "id": "identified_purchases",
+    "source": "crm.customer_identities",
+    "name": "Identified Valid Purchases",
+    "description": "One row per completed delivered online order or identified store ticket. Use distinct customer_id and both channels for omnichannel.",
+    "sql": "SELECT c.customer_id,'ONLINE' AS channel,o.delivered_at AS purchase_date FROM crm.customer_identities c JOIN ecommerce.orders o ON o.user_id=c.web_ref WHERE o.status='COMPLETED' AND o.delivered_at IS NOT NULL UNION ALL SELECT c.customer_id,'STORE',t.sold_at FROM crm.customer_identities c JOIN pos.tickets t ON t.card_ref=c.card_ref",
+    "since": "1.0.0",
+    "ossie": {
+     "query_dataset": true,
+     "aggregate": "COUNT(DISTINCT customer_id)"
+    }
+   },
+   {
+    "id": "active_customers_marketing",
+    "source": "crm.customers",
+    "name": "Active Customers (Marketing, 90 days)",
+    "since": "1.0.0",
+    "description": "Marketing definition. Distinct CRM customers with a completed delivered online order or an identified store ticket in the 90 days up to the reporting date 2026-12-31. Count distinct customer_id.",
+    "sql": "SELECT DISTINCT c.customer_id FROM crm.customer_identities c LEFT JOIN ecommerce.orders o ON o.user_id=c.web_ref AND o.status='COMPLETED' AND o.delivered_at > DATE '2026-12-31' - 90 AND o.delivered_at <= DATE '2026-12-31' LEFT JOIN pos.tickets t ON t.card_ref=c.card_ref AND t.sold_at > DATE '2026-12-31' - 90 AND t.sold_at <= DATE '2026-12-31' WHERE o.order_id IS NOT NULL OR t.ticket_id IS NOT NULL",
+    "ossie": {
+     "query_dataset": true,
+     "aggregate": "COUNT(DISTINCT customer_id)"
+    }
+   },
+   {
+    "id": "active_customers_finance_12m",
+    "source": "crm.customers",
+    "name": "Active Customers (Finance, 12 months)",
+    "since": "1.0.0",
+    "deprecated_in": "1.2.0",
+    "retired_in": "1.3.0",
+    "replaced_by": "active_customers_finance_6m",
+    "description": "Finance definition. Distinct CRM customers with a posted invoice in the 12 months up to the reporting date 2026-12-31. Count distinct customer_id.",
+    "sql": "SELECT DISTINCT c.customer_id FROM crm.customer_identities c JOIN finance.invoices i ON i.billing_ref=c.billing_ref WHERE i.status='POSTED' AND i.posted_at > DATE '2026-12-31' - interval '12 months' AND i.posted_at <= DATE '2026-12-31'",
+    "ossie": {
+     "query_dataset": true,
+     "aggregate": "COUNT(DISTINCT customer_id)"
+    }
+   },
+   {
+    "id": "active_customers_finance_6m",
+    "source": "crm.customers",
+    "name": "Active Customers (Finance, 6 months)",
+    "since": "1.2.0",
+    "description": "Finance definition since 1.2.0. Distinct CRM customers with a posted invoice in the 6 months up to the reporting date 2026-12-31. Count distinct customer_id.",
+    "sql": "SELECT DISTINCT c.customer_id FROM crm.customer_identities c JOIN finance.invoices i ON i.billing_ref=c.billing_ref WHERE i.status='POSTED' AND i.posted_at > DATE '2026-12-31' - interval '6 months' AND i.posted_at <= DATE '2026-12-31'",
+    "ossie": {
+     "query_dataset": true,
+     "aggregate": "COUNT(DISTINCT customer_id)"
+    }
+   }
+  ],
+  "relationships": [
+   {
+    "from": "crm.customer_identities.web_ref",
+    "to": "ecommerce.users.user_id",
+    "since": "1.0.0"
+   },
+   {
+    "from": "crm.customer_identities.card_ref",
+    "to": "pos.tickets.card_ref",
+    "since": "1.0.0"
+   },
+   {
+    "from": "crm.customer_identities.billing_ref",
+    "to": "finance.invoices.billing_ref",
+    "since": "1.0.0"
+   },
+   {
+    "from": "inventory.stock_items.sku",
+    "to": "ecommerce.products.sku",
+    "since": "1.0.0"
+   },
+   {
+    "from": "inventory.stock_items.sku",
+    "to": "pos.articles.sku",
+    "since": "1.0.0"
+   },
+   {
+    "from": "inventory.stock_items.item_ref",
+    "to": "finance.invoice_lines.item_ref",
+    "since": "1.0.0"
+   },
+   {
+    "from": "inventory.stock_items.item_ref",
+    "to": "finance.credit_note_lines.item_ref",
+    "since": "1.0.0"
+   },
+   {
+    "from": "inventory.stock_items.item_ref",
+    "to": "finance.item_costs.item_ref",
+    "since": "1.0.0",
+    "retired_in": "1.3.0"
+   },
+   {
+    "from": "crm.support_cases.customer_id",
+    "to": "crm.customers.customer_id",
+    "since": "1.1.0"
+   }
+  ]
+ },
+ "schema": {
+  "tables": {
+   "crm.customer_identities": [
+    "customer_id",
+    "web_ref",
+    "card_ref",
+    "billing_ref"
+   ],
+   "crm.customers": [
+    "customer_id",
+    "name",
+    "segment",
+    "created_at"
+   ],
+   "crm.loyalty_members": [
+    "member_id",
+    "customer_id",
+    "joined_at"
+   ],
+   "ecommerce.order_items": [
+    "order_id",
+    "line_no",
+    "product_id",
+    "qty",
+    "unit_net",
+    "tax_rate"
+   ],
+   "ecommerce.orders": [
+    "order_id",
+    "user_id",
+    "ordered_at",
+    "delivered_at",
+    "status",
+    "amount"
+   ],
+   "ecommerce.payments": [
+    "payment_id",
+    "order_id",
+    "paid_at",
+    "amount"
+   ],
+   "ecommerce.products": [
+    "product_id",
+    "name",
+    "category",
+    "sku"
+   ],
+   "ecommerce.refunds": [
+    "refund_id",
+    "order_id",
+    "line_no",
+    "refunded_at",
+    "qty",
+    "amount"
+   ],
+   "ecommerce.users": [
+    "user_id",
+    "enabled"
+   ],
+   "finance.credit_note_lines": [
+    "credit_id",
+    "line_no",
+    "item_ref",
+    "qty",
+    "amount",
+    "cost_amount"
+   ],
+   "finance.credit_notes": [
+    "credit_id",
+    "invoice_id",
+    "posted_at",
+    "status",
+    "amount"
+   ],
+   "finance.invoice_lines": [
+    "invoice_id",
+    "line_no",
+    "item_ref",
+    "qty",
+    "amount",
+    "cost_amount"
+   ],
+   "finance.invoices": [
+    "invoice_id",
+    "billing_ref",
+    "source_channel",
+    "source_ref",
+    "issued_at",
+    "posted_at",
+    "status",
+    "amount"
+   ],
+   "finance.item_costs": [
+    "item_ref",
+    "valid_from",
+    "unit_cost"
+   ],
+   "inventory.purchase_orders": [
+    "po_id",
+    "sku",
+    "warehouse_id",
+    "ordered_at",
+    "quantity",
+    "status"
+   ],
+   "inventory.stock_items": [
+    "sku",
+    "description",
+    "item_ref"
+   ],
+   "inventory.stock_levels": [
+    "sku",
+    "warehouse_id",
+    "snapshot_at",
+    "on_hand",
+    "reserved"
+   ],
+   "inventory.stock_movements": [
+    "movement_id",
+    "sku",
+    "warehouse_id",
+    "moved_at",
+    "quantity"
+   ],
+   "inventory.warehouses": [
+    "warehouse_id",
+    "name"
+   ],
+   "marketing.campaign_redemptions": [
+    "redemption_id",
+    "promotion_id",
+    "channel",
+    "transaction_ref",
+    "redeemed_at",
+    "discount_amount"
+   ],
+   "marketing.campaigns": [
+    "campaign_id",
+    "name",
+    "starts_at",
+    "ends_at"
+   ],
+   "marketing.promotions": [
+    "promotion_id",
+    "campaign_id",
+    "discount_pct"
+   ],
+   "pos.articles": [
+    "article_code",
+    "label",
+    "department",
+    "sku"
+   ],
+   "pos.shops": [
+    "shop_id",
+    "city"
+   ],
+   "pos.ticket_lines": [
+    "ticket_id",
+    "line_no",
+    "article_code",
+    "units",
+    "unit_net",
+    "tax_rate"
+   ],
+   "pos.ticket_returns": [
+    "return_id",
+    "ticket_id",
+    "line_no",
+    "returned_at",
+    "units",
+    "amount"
+   ],
+   "pos.tickets": [
+    "ticket_id",
+    "card_ref",
+    "shop_id",
+    "sold_at",
+    "amount"
+   ]
+  },
+  "foreign_keys": [
+   [
+    "crm.customer_identities",
+    "crm.customers"
+   ],
+   [
+    "crm.loyalty_members",
+    "crm.customers"
+   ],
+   [
+    "ecommerce.order_items",
+    "ecommerce.orders"
+   ],
+   [
+    "ecommerce.order_items",
+    "ecommerce.products"
+   ],
+   [
+    "ecommerce.orders",
+    "ecommerce.users"
+   ],
+   [
+    "ecommerce.payments",
+    "ecommerce.orders"
+   ],
+   [
+    "ecommerce.refunds",
+    "ecommerce.order_items"
+   ],
+   [
+    "ecommerce.refunds",
+    "ecommerce.orders"
+   ],
+   [
+    "finance.credit_note_lines",
+    "finance.credit_notes"
+   ],
+   [
+    "finance.credit_notes",
+    "finance.invoices"
+   ],
+   [
+    "finance.invoice_lines",
+    "finance.invoices"
+   ],
+   [
+    "inventory.purchase_orders",
+    "inventory.stock_items"
+   ],
+   [
+    "inventory.purchase_orders",
+    "inventory.warehouses"
+   ],
+   [
+    "inventory.stock_levels",
+    "inventory.stock_items"
+   ],
+   [
+    "inventory.stock_levels",
+    "inventory.warehouses"
+   ],
+   [
+    "inventory.stock_movements",
+    "inventory.stock_items"
+   ],
+   [
+    "inventory.stock_movements",
+    "inventory.warehouses"
+   ],
+   [
+    "marketing.campaign_redemptions",
+    "marketing.promotions"
+   ],
+   [
+    "marketing.promotions",
+    "marketing.campaigns"
+   ],
+   [
+    "pos.ticket_lines",
+    "pos.articles"
+   ],
+   [
+    "pos.ticket_lines",
+    "pos.tickets"
+   ],
+   [
+    "pos.ticket_returns",
+    "pos.ticket_lines"
+   ],
+   [
+    "pos.tickets",
+    "pos.shops"
+   ]
+  ]
+ },
+ "ossie": {
+  "source": "novaretail_v1_0_0",
+  "snowflake": {
+   "label": "Snowflake Cortex Analyst",
+   "rows": [
+    {
+     "element": "Datasets",
+     "total": 19,
+     "intact": 19,
+     "changed": 0,
+     "lost": 0,
+     "notes": ""
+    },
+    {
+     "element": "Descripción de dataset",
+     "total": 17,
+     "intact": 17,
+     "changed": 0,
+     "lost": 0,
+     "notes": ""
+    },
+    {
+     "element": "Sinónimos (ai_context)",
+     "total": 13,
+     "intact": 13,
+     "changed": 0,
+     "lost": 0,
+     "notes": ""
+    },
+    {
+     "element": "Gobierno (versión, estado, responsable)",
+     "total": 13,
+     "intact": 0,
+     "changed": 0,
+     "lost": 13,
+     "notes": "nonportable_extensions"
+    },
+    {
+     "element": "Campos",
+     "total": 76,
+     "intact": 76,
+     "changed": 0,
+     "lost": 0,
+     "notes": ""
+    },
+    {
+     "element": "Descripción de campo",
+     "total": 2,
+     "intact": 2,
+     "changed": 0,
+     "lost": 0,
+     "notes": ""
+    },
+    {
+     "element": "Relaciones",
+     "total": 14,
+     "intact": 14,
+     "changed": 0,
+     "lost": 0,
+     "notes": ""
+    },
+    {
+     "element": "Instrucciones de relación curada",
+     "total": 8,
+     "intact": 0,
+     "changed": 0,
+     "lost": 8,
+     "notes": ""
+    },
+    {
+     "element": "Métricas",
+     "total": 8,
+     "intact": 0,
+     "changed": 8,
+     "lost": 0,
+     "notes": "0 de 8 conservan la expresión portable (`sql`)"
+    },
+    {
+     "element": "Gobierno de métricas (deprecación, sustituta)",
+     "total": 6,
+     "intact": 0,
+     "changed": 0,
+     "lost": 6,
+     "notes": ""
+    },
+    {
+     "element": "Instrucciones del modelo (ai_context)",
+     "total": 1,
+     "intact": 0,
+     "changed": 0,
+     "lost": 1,
+     "notes": ""
+    }
+   ],
+   "lost_metrics": []
+  },
+  "nvidia": {
+   "label": "NVIDIA Auto-Ontology",
+   "rows": [
+    {
+     "element": "Datasets",
+     "total": 19,
+     "intact": 15,
+     "changed": 0,
+     "lost": 4,
+     "notes": ""
+    },
+    {
+     "element": "Descripción de dataset",
+     "total": 13,
+     "intact": 13,
+     "changed": 0,
+     "lost": 0,
+     "notes": ""
+    },
+    {
+     "element": "Sinónimos (ai_context)",
+     "total": 13,
+     "intact": 0,
+     "changed": 0,
+     "lost": 13,
+     "notes": ""
+    },
+    {
+     "element": "Gobierno (versión, estado, responsable)",
+     "total": 13,
+     "intact": 0,
+     "changed": 0,
+     "lost": 13,
+     "notes": "nonportable_extensions"
+    },
+    {
+     "element": "Campos",
+     "total": 69,
+     "intact": 69,
+     "changed": 0,
+     "lost": 0,
+     "notes": ""
+    },
+    {
+     "element": "Descripción de campo",
+     "total": 2,
+     "intact": 2,
+     "changed": 0,
+     "lost": 0,
+     "notes": ""
+    },
+    {
+     "element": "Relaciones",
+     "total": 14,
+     "intact": 14,
+     "changed": 0,
+     "lost": 0,
+     "notes": ""
+    },
+    {
+     "element": "Instrucciones de relación curada",
+     "total": 8,
+     "intact": 0,
+     "changed": 0,
+     "lost": 8,
+     "notes": ""
+    },
+    {
+     "element": "Métricas",
+     "total": 8,
+     "intact": 0,
+     "changed": 1,
+     "lost": 7,
+     "notes": "0 de 1 conservan la expresión portable (`sql`); rotas porque dependen de una métrica perdida: `net_revenue`"
+    },
+    {
+     "element": "Gobierno de métricas (deprecación, sustituta)",
+     "total": 6,
+     "intact": 0,
+     "changed": 0,
+     "lost": 6,
+     "notes": ""
+    },
+    {
+     "element": "Instrucciones del modelo (ai_context)",
+     "total": 1,
+     "intact": 0,
+     "changed": 0,
+     "lost": 1,
+     "notes": ""
+    }
+   ],
+   "lost_metrics": [
+    "finance_credit_notes.posted_amount",
+    "finance_invoices.posted_amount",
+    "inventory_stock_levels.available_units",
+    "m_gross_margin.gross_margin",
+    "m_identified_purchases.identified_purchases",
+    "m_active_customers_marketing.active_customers_marketing",
+    "m_active_customers_finance_12m.active_customers_finance_12m"
+   ]
+  }
+ }
+}

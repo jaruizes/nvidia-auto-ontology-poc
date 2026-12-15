@@ -74,6 +74,27 @@ Puntos clave:
 - **La aplicación operacional no pasa por la ontología.** Escribir pedidos o facturas es transaccional y determinista; la ontología no es un sistema de registro.
 - **El gobierno es transversal y humano.** Sin responsables por dominio que certifiquen y versionen, la ontología es un borrador automático que se degrada con cada cambio (caso 7).
 
+### Dónde encaja Apache Ossie
+
+La ontología no vive en una sola herramienta. En esta PoC se separan tres papeles (caso 8):
+
+| Papel | Pieza | Qué guarda |
+|---|---|---|
+| Fuente de verdad y gobierno | Contrato en Git (`knowledge/curated`) | Definiciones, versiones, responsables, certificación, deprecación |
+| Formato de intercambio | Apache Ossie (spec `0.3.0.dev0`) | Datasets, campos, relaciones, métricas, sinónimos e instrucciones |
+| Consumidores | NVIDIA Auto-Ontology, Snowflake Cortex Analyst, otros | Su propia representación, generada con los conversores oficiales |
+
+```mermaid
+flowchart LR
+  G[Contrato en Git<br/>fuente de verdad] -->|to_ossie.py| O[Ossie<br/>formato neutral]
+  O -->|conversor| N[NVIDIA Auto-Ontology]
+  O -->|conversor| S[Snowflake Cortex Analyst]
+  O -->|conversor| X[Otras plataformas]
+  G -->|API: aplicar y certificar| N
+```
+
+Ossie es el medio para compartir, no el registro: el gobierno viaja en extensiones que los conversores no conservan, y hoy el viaje pierde métricas (sobre todo hacia NVIDIA). Por eso NVIDIA se sigue alimentando también por API desde el contrato.
+
 ## 2. Vista física
 
 Cómo se materializa en esta PoC. Todo corre en local con Docker; los modelos son remotos.
@@ -82,8 +103,8 @@ Cómo se materializa en esta PoC. Todo corre en local con Docker; los modelos so
 flowchart LR
   subgraph HOST[Máquina local, solo loopback]
     UI[Navegador<br/>localhost:3000]
-    CLI[make / scripts Python<br/>case.py, lifecycle.py, enrichment]
-    WS[Workspace FastAPI<br/>localhost:14200]
+    CLI[make / scripts Python<br/>case.py, lifecycle.py, knowledge/cli.py]
+    WS[Demo estática<br/>localhost:14200]
     MCP[auto-ontology-mcp<br/>127.0.0.1:3003/mcp]
     EXT[Claude Desktop / Cursor]
   end
@@ -104,8 +125,7 @@ flowchart LR
   UI --> FE
   CLI -->|REST + sesión admin| FE
   CLI -->|SQL lector| OP
-  WS -->|SQL lector / propietario| OP
-  WS -->|chat API| FE
+  CLI -->|demo_data.py: JSON| WS
   EXT -->|MCP + OAuth| MCP --> FE
   FE --> BE
   FE --> SS
@@ -129,7 +149,8 @@ flowchart LR
 | `postgres` (semántico) | NVIDIA v1.4.0 | Catálogo, ontología y embeddings en pgvector | `127.0.0.1:5436`, solo inspección |
 | `auto-ontology-mcp` | NVIDIA v1.4.0 vía `uvx` | Herramientas MCP de solo lectura sobre la API pública | `127.0.0.1:3003` |
 | `novaretail-db` | Este repo | Datos operacionales sintéticos | `127.0.0.1:5434` |
-| Workspace | Este repo | App operacional (contraejemplo del caso 5) | `127.0.0.1:14200` |
+| Demo | Este repo | Vista estática de casos, ontología, ciclo de vida y Ossie | `127.0.0.1:14200` |
+| Conversores Ossie | `apache/ossie-converters` (fijado) | Traducen Ossie a Snowflake y NVIDIA y de vuelta; sin conexión | CLI local |
 | Contrato curado | Este repo, Git | Conocimiento experto versionado | Se aplica por API |
 
 ### Fronteras de seguridad
@@ -205,3 +226,4 @@ Cada respuesta trae su SQL. Por eso la PoC puede decir no solo si una respuesta 
 | Deprecación | No hay estado nativo en v1.4.0 | Convención: nombre, descripción, sin certificar, etiqueta `deprecated` |
 | Detección de deriva | No | `lifecycle-drift` |
 | Router de intención | Piezas sueltas | Descrito, no implementado |
+| Intercambio con otras plataformas | Conversor Ossie oficial (solo tablas físicas) | `to_ossie.py` y la ida y vuelta del caso 8 |

@@ -4,7 +4,7 @@
 
 ## Contexto
 
-El dashboard diario de Operaciones muestra siempre lo mismo: productos activos, pedidos pendientes, stock disponible. La aplicación operacional (el Workspace de este repo) da de alta clientes, pedidos y casos de soporte.
+El dashboard diario de Operaciones muestra siempre lo mismo: productos activos, pedidos pendientes, stock disponible. Las aplicaciones operacionales dan de alta clientes, pedidos y casos de soporte.
 
 ## Evidencia
 
@@ -33,5 +33,4 @@ El dashboard diario de Operaciones muestra siempre lo mismo: productos activos, 
 ```sh
 make case-evidence CASE=5
 make case-ask CASE=5            # 3 intentos por pregunta
-make workspace-start            # http://localhost:14200
 ```

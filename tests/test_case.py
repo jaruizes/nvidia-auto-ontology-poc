@@ -53,8 +53,10 @@ class AskTest(unittest.TestCase):
 class SpecTest(unittest.TestCase):
     def test_every_case_is_complete(self):
         dirs = sorted(p for p in CASES.iterdir() if p.is_dir())
-        self.assertEqual(len(dirs), 7)
-        for d in dirs:
+        self.assertTrue(all((d / "README.md").exists() for d in dirs))
+        with_spec = [d for d in dirs if (d / "case.yaml").exists()]
+        self.assertEqual(len(with_spec), 7)  # el caso 8 (Ossie) no pregunta al agente
+        for d in with_spec:
             spec = yaml.safe_load((d / "case.yaml").read_text())
             ids = {i["id"] for i in spec["interpretations"]}
             self.assertTrue((d / "README.md").exists(), d)

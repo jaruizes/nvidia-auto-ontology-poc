@@ -11,3 +11,5 @@ __pycache__/
 /.venv/
 /use-cases/*/results/
 /lab/lifecycle/
+/build/
+/.tools/
