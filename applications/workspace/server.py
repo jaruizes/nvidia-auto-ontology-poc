@@ -115,7 +115,10 @@ def resolve_support(cid:int):
     return {"status":"RESOLVED"}
 @app.get("/api/knowledge")
 def knowledge():
-    return json.loads((ROOT/"knowledge/curated/novaretail.json").read_text())
+    contract=json.loads((ROOT/"knowledge/curated/novaretail.json").read_text())
+    # El contrato tiene historial de versiones; la UI muestra la última.
+    contract["version"]=max((v["version"] for v in contract["versions"]),key=lambda v:tuple(int(x) for x in v.split(".")))
+    return contract
 class Question(BaseModel):
     question:str=Field(min_length=1,max_length=2000)
 @app.post("/api/ask")

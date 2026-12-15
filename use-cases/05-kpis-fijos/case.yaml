@@ -1,0 +1,24 @@
+title: "Caso 5 (contraejemplo). KPIs fijos de un dashboard"
+owner: Operaciones
+reference: null
+repeat: 3
+interpretations:
+  - id: products
+    label: "Productos registrados en e-commerce"
+    sql: SELECT count(*) FROM ecommerce.products
+  - id: pending_orders
+    label: "Pedidos online pendientes"
+    sql: SELECT count(*) FROM ecommerce.orders WHERE status = 'PENDING'
+  - id: available_stock
+    label: "Stock disponible a 31/12/2026 (on_hand − reserved)"
+    sql: SELECT sum(on_hand - reserved) FROM inventory.stock_levels WHERE snapshot_at = DATE '2026-12-31'
+questions:
+  - id: products
+    text: "How many products are registered in the ecommerce system?"
+    expect: products
+  - id: pending_orders
+    text: "How many online orders are currently pending?"
+    expect: pending_orders
+  - id: available_stock
+    text: "What was our total available stock on December 31, 2026?"
+    expect: available_stock

@@ -1,36 +1,60 @@
-# Step 2 — NVIDIA Auto-Ontology
+# Despliegue
 
-Pinned upstream: [v1.3.0](https://github.com/NVIDIA/auto-ontology/releases/tag/v1.3.0), commit `25318762ed36b717b4d87a6826e09ea42fccef3f`. Git submodule, no fork. Requires Git, Make, Docker Compose >= 2.24.4, and an NVIDIA API key from https://build.nvidia.com/. Model inference is remote; no local NVIDIA GPU is required. Native Apple Silicon image builds have not been tested.
+Versión fijada de NVIDIA: [v1.4.0](https://github.com/NVIDIA/auto-ontology/releases/tag/v1.4.0), commit `f6a21107b6da9522f470114262e692e54c0c796a`, como submódulo Git sin fork. Requiere Git, Make, Docker Compose ≥ 2.24.4, Python 3.11+, `uv` (solo para el MCP) y una clave de API de [build.nvidia.com](https://build.nvidia.com/). La inferencia es remota: no hace falta GPU.
 
-## First run
+## Primera vez
 
 ```sh
 make setup
-# Edit .env (NovaRetail passwords).
-# Edit infrastructure/auto-ontology.env (all CHANGE_ME values).
-make data-seed
-make data-validate
-make ontology-check
-make ontology-start
-make ontology-status
+# .env: contraseñas de NovaRetail (propietario y lector).
+# infrastructure/auto-ontology.env: todos los CHANGE_ME, clave NVIDIA y AUTH_SECRET (openssl rand -hex 32).
+# CONNECTION_STRINGS debe usar ontology_reader con el mismo READER_PASSWORD de .env (codificado para URL).
+make lab-start
+make lab-compile
 ```
 
-Set the connection string password to the same READER_PASSWORD used during data-seed (URL-encode reserved characters). Use a distinct password for the internal semantic database. Generate AUTH_SECRET with openssl rand -hex 32. The source database is accessed as ontology_reader, not the database owner. The configuration is copied to the submodule's ignored .env because the upstream compose explicitly uses it. Never commit either local env file. The default model key is inherited by all four roles; embeddings and reranking have dedicated model settings.
+Abrir http://localhost:3000 con las credenciales de administrador. `lab-start` siembra datos solo si la base está vacía; si encuentra los seis esquemas, los conserva; si el estado es inesperado, se detiene sin borrar nada.
 
-Open http://localhost:3000 and log in with the configured admin credentials. Check Discovery / All Data for the six NovaRetail schemas; enable Semantic Compilation in Settings and wait until ready, or run make lab-compile. Do not feed docs/business-rules.md to the automatic discovery experiment. The ingestion service runs at startup. Ask a basic question (number of products) before the financial cases. Record the pinned revision and export the initial model if the UI offers Ossie export in this release; otherwise inspect the release's API before implementing export. The Business Lab supports automated export via make lab-export; import is a later phase.
+## Conexiones
 
-## Networking and lifecycle
+| Servicio | Dirección | Usuario |
+|---|---|---|
+| NovaRetail (operacional) | `localhost:5434` / `novaretail` | `ontology_reader` (lectura) o `novaretail` (propietario) |
+| Almacén semántico de NVIDIA | `localhost:5436` / `auto_ontology` | `postgres`; solo inspección |
+| UI y API de NVIDIA | http://localhost:3000 | administrador configurado |
+| MCP | http://127.0.0.1:3003/mcp | inicio de sesión de NVIDIA |
+| pgAdmin | http://localhost:5050 | `PGADMIN_EMAIL` |
 
-Two separate Compose projects share the external novaretail-network. Only backend and ingestion join that network; internal pgvector remains private. The source is reachable as novaretail-db:5432; the source host port defaults to 5434 (loopback only). UI and pgAdmin bind to loopback; backend and ingestion have no published ports. The native semantic PostgreSQL is exposed on loopback port 5436 (SEMANTIC_DB_PORT), for inspection only. Its private DNS alias ontology-db avoids ambiguity with the operational postgres service. The override uses Compose !reset and !override to replace rather than append port mappings.
+Todo se publica solo en loopback. El backend (3001) y la ingesta (3002) no se publican: ver [fronteras de seguridad](architecture.md#fronteras-de-seguridad).
 
-make start starts existing data and ontology, never reseeds automatically. On a fresh database run make data-seed first. make stop stops both stacks without deleting volumes. make ontology-stop only stops ontology. make ontology-logs follows logs. make ontology-version prints the exact upstream revision.
+## MCP
 
-If the UI is unavailable, inspect make ontology-status and make ontology-logs, especially the two migration jobs. Upstream v1.3.0 uses fixed container names; stop any unrelated conflicting upstream stack first. No MCP service is present in the official v1.3.0 Compose; MCP is not deployed in this step.
+```sh
+make mcp-start
+```
 
-## Verification status
+Arranca el servidor MCP oficial de NVIDIA v1.4.0 con `uvx`, en primer plano. El valor `AUTO_ONTOLOGY_MCP_PUBLIC_URL` de `infrastructure/auto-ontology.env` debe coincidir con la URL que usa el cliente (`http://127.0.0.1:3003`). Configuración de Claude Desktop:
 
-Upstream tag, commit, Compose service names and env template were inspected. Runtime build, migration, ingestion and semantic compilation have not been executed in this session. The make ontology-check target validates merged Compose syntax locally without printing credentials.
+```json
+{ "mcpServers": { "auto-ontology": { "command": "npx", "args": ["mcp-remote", "http://127.0.0.1:3003/mcp"] } } }
+```
 
-## Persistent Business Lab
+El cliente pide iniciar sesión en NVIDIA y cada llamada se hace con los permisos de esa persona.
 
-Prefer `make lab-start` for a long-lived environment: it seeds only an empty source database, preserves existing data, and exposes both databases locally. See [Business Lab guide](business-lab.md). Experiments remain isolated and use port 13000. `make lab-stop` preserves volumes.
+## Ciclo de vida del entorno
+
+- `make lab-stop` para contenedores sin borrar volúmenes; `make lab-start` los recupera.
+- `make data-seed` es **destructivo**: reconstruye los seis esquemas.
+- `make lifecycle-migrate` / `lifecycle-rollback` aplican y deshacen los cambios de esquema del caso 7.
+- No versionar nunca los ficheros `.env`, exportaciones ni volcados del almacén semántico.
+
+## Cambios respecto a v1.3.0
+
+- Nuevo servidor MCP con `check_answerable`, `ask_question` y herramientas de lectura de términos.
+- Ruta de cobertura semántica `/api/question-entity-coverage`.
+- Certificación por término, atributo y métrica; etiquetas y propietarios.
+- Los nombres de servicio de Compose no cambian: el override de este repo sigue siendo válido (`docker compose config` verificado).
+
+## Estado de verificación
+
+Verificado en el entorno de desarrollo: merge de Compose v1.4.0 + override (solo loopback, 3001/3002 sin publicar), seed, migraciones del caso 7 en ambos sentidos y SQL de todas las métricas del contrato en sus cuatro versiones. No verificado: arranque completo del stack, compilación y llamadas al agente, porque requieren clave de NVIDIA.

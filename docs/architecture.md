@@ -1,0 +1,207 @@
+# Arquitectura cognitiva
+
+Este documento describe cómo encaja una ontología en una arquitectura empresarial de agentes, primero en abstracto (vista lógica) y después tal y como se despliega en esta PoC con NVIDIA Auto-Ontology v1.4.0 (vista física). La vista dinámica muestra los dos flujos que importan: cómo nace y evoluciona el conocimiento, y cómo se responde una pregunta.
+
+Los casos de uso de [`use-cases/`](../use-cases/README.md) ejercitan partes concretas de estas vistas; cada caso indica cuáles.
+
+## 1. Vista lógica
+
+La idea central es separar cuatro responsabilidades que un "chat con tus datos" suele mezclar:
+
+| Capa | Pregunta que responde | En NovaRetail |
+|---|---|---|
+| **Datos** | ¿Qué información existe? | 6 dominios operacionales en PostgreSQL, sin FK entre ellos |
+| **Conocimiento** | ¿Qué significa, dónde está, cómo se calcula, me puedo fiar? | La ontología: borrador automático + contrato curado |
+| **Razonamiento** | ¿Qué quiere el usuario y cómo lo compongo? | Agente de NVIDIA (o cualquier agente vía MCP) |
+| **Ejecución** | ¿Cómo obtengo un resultado correcto y reproducible? | SQL validado contra el catálogo, rol de solo lectura |
+
+El LLM no calcula ni recuerda el negocio: interpreta la intención, recupera conocimiento y compone SQL que ejecuta un motor determinista. La ontología no ejecuta nada: describe.
+
+```mermaid
+flowchart TB
+  subgraph C[Consumidores]
+    direction LR
+    BI[Dashboard / KPIs fijos]
+    APP[Aplicación operacional]
+    AG[Agentes: chat, Claude, Cursor, agentes internos]
+  end
+  subgraph R[Router de intención]
+    K1{¿Qué tipo de petición?}
+  end
+  subgraph RZ[Razonamiento]
+    PL[Agente: retrieve → run_sql → submit]
+    CA[check_answerable / cobertura]
+  end
+  subgraph KN[Conocimiento: la ontología]
+    direction LR
+    CO[Concepto<br/>qué significa]
+    MA[Mapeo<br/>dónde está]
+    RE[Relación<br/>con qué conecta]
+    ME[Métrica / atributo SQL<br/>cómo se calcula]
+    LI[Linaje<br/>de dónde viene]
+    CE[Certificación<br/>me puedo fiar]
+  end
+  subgraph EX[Ejecución determinista]
+    V[Validación contra catálogo + rol lector + timeout]
+  end
+  subgraph D[Datos]
+    DB[(Fuentes operacionales)]
+  end
+  subgraph G[Gobierno, transversal]
+    direction LR
+    OW[Responsables por dominio]
+    VER[Contrato versionado en Git / Ossie]
+    PER[Permisos]
+  end
+  BI -->|SQL / vista certificada| V
+  APP -->|transacciones| DB
+  AG --> K1
+  K1 -->|métrica conocida| V
+  K1 -->|combinación nueva| PL
+  K1 -->|ambigua| U[Pedir aclaración]
+  K1 -->|sin datos| X[Explicar el límite]
+  CA --> K1
+  PL --> KN
+  PL --> V
+  V --> DB
+  G -.-> KN
+```
+
+Puntos clave:
+
+- **El router es la frontera entre "cuándo sí" y "cuándo no".** Una métrica conocida no necesita un LLM (caso 5); una combinación nueva sí puede beneficiarse del conocimiento componible (casos 1 y 2); una pregunta ambigua o sin datos debe detenerse antes de generar SQL (casos 3 y 4). En esta PoC el router es conceptual: NVIDIA ofrece las piezas (`check_answerable`, cobertura, métricas SQL), pero el enrutado lo decide el consumidor.
+- **Los seis elementos de la ontología** son los que define NVIDIA: concepto, mapeo, relación, métrica (atributo SQL), linaje y certificación. Las métricas certificadas son lo que evita que cada agente reinvente "ingresos netos".
+- **La aplicación operacional no pasa por la ontología.** Escribir pedidos o facturas es transaccional y determinista; la ontología no es un sistema de registro.
+- **El gobierno es transversal y humano.** Sin responsables por dominio que certifiquen y versionen, la ontología es un borrador automático que se degrada con cada cambio (caso 7).
+
+## 2. Vista física
+
+Cómo se materializa en esta PoC. Todo corre en local con Docker; los modelos son remotos.
+
+```mermaid
+flowchart LR
+  subgraph HOST[Máquina local, solo loopback]
+    UI[Navegador<br/>localhost:3000]
+    CLI[make / scripts Python<br/>case.py, lifecycle.py, enrichment]
+    WS[Workspace FastAPI<br/>localhost:14200]
+    MCP[auto-ontology-mcp<br/>127.0.0.1:3003/mcp]
+    EXT[Claude Desktop / Cursor]
+  end
+  subgraph NVN[Compose novaretail-ontology, red privada]
+    FE[auto-ontology-frontend<br/>Next.js: UI, auth, API pública<br/>:3000]
+    BE[auto-ontology<br/>FastAPI: agente text-to-SQL<br/>:3001 sin publicar]
+    IN[ingestion-service<br/>FastAPI: ingesta y compilación<br/>:3002 sin publicar]
+    SS[(postgres + pgvector<br/>catálogo, ontología, embeddings<br/>loopback :5436)]
+  end
+  subgraph NRN[Compose novaretail, red novaretail-network]
+    OP[(PostgreSQL NovaRetail<br/>27+ tablas, 6 esquemas<br/>loopback :5434)]
+  end
+  subgraph CLOUD[build.nvidia.com]
+    M1[REASONING / NON_REASONING<br/>nemotron-3.5-lightning]
+    M2[EMBED nemotron-3.5-embed]
+    M3[RERANK nemotron-3.5-rerank]
+  end
+  UI --> FE
+  CLI -->|REST + sesión admin| FE
+  CLI -->|SQL lector| OP
+  WS -->|SQL lector / propietario| OP
+  WS -->|chat API| FE
+  EXT -->|MCP + OAuth| MCP --> FE
+  FE --> BE
+  FE --> SS
+  BE --> IN
+  BE --> SS
+  IN --> SS
+  BE -->|SQL como ontology_reader| OP
+  IN -->|esquema y muestras| OP
+  BE --> M1
+  IN --> M1
+  BE --> M2
+  IN --> M2
+  IN --> M3
+```
+
+| Componente | Imagen / origen | Responsabilidad | Exposición |
+|---|---|---|---|
+| `auto-ontology-frontend` | NVIDIA v1.4.0 | UI, autenticación, RBAC, API pública (`/api/*`) | `127.0.0.1:3000` |
+| `auto-ontology` | NVIDIA v1.4.0 | Agente de respuesta, APIs de catálogo y ontología | Solo red privada |
+| `ingestion-service` | NVIDIA v1.4.0 | Ingesta del catálogo y compilación semántica | Solo red privada (sin autenticación propia) |
+| `postgres` (semántico) | NVIDIA v1.4.0 | Catálogo, ontología y embeddings en pgvector | `127.0.0.1:5436`, solo inspección |
+| `auto-ontology-mcp` | NVIDIA v1.4.0 vía `uvx` | Herramientas MCP de solo lectura sobre la API pública | `127.0.0.1:3003` |
+| `novaretail-db` | Este repo | Datos operacionales sintéticos | `127.0.0.1:5434` |
+| Workspace | Este repo | App operacional (contraejemplo del caso 5) | `127.0.0.1:14200` |
+| Contrato curado | Este repo, Git | Conocimiento experto versionado | Se aplica por API |
+
+### Fronteras de seguridad
+
+- **3001 y 3002 nunca se publican.** El backend confía en la identidad que le pasa el frontend y la ingesta no tiene autenticación propia. El override de Compose (`infrastructure/auto-ontology.override.yaml`) los deja en la red privada.
+- **NVIDIA lee la fuente como `ontology_reader`**, un rol de solo lectura con `default_transaction_read_only`. El agente no puede escribir aunque el LLM lo intente.
+- **Qué sale hacia los modelos externos:** nombres de tablas y columnas, descripciones, valores de muestra del perfilado y, al responder, el contexto recuperado y la pregunta. Con datos reales hay que activar la detección de PII de NVIDIA o usar NIM autoalojados. NovaRetail es sintético.
+- **El MCP hereda los permisos del usuario** que inicia sesión: un visor obtiene respuestas de visor. No guarda credenciales.
+
+## 3. Vista dinámica
+
+### 3.1 Cómo nace y evoluciona la ontología
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant SRC as Fuente NovaRetail
+  participant ING as Ingesta NVIDIA
+  participant LLM as Modelos NVIDIA
+  participant SS as Almacén semántico
+  participant EXP as Experto de dominio
+  participant GIT as Contrato en Git
+  ING->>SRC: Catálogo: tablas, columnas, claves, muestras
+  ING->>LLM: Perfilado, FK candidatas, nombres y descripciones
+  ING->>SS: Borrador automático (T0)
+  EXP->>SS: Prueba con preguntas reales (case-ask)
+  EXP->>GIT: Escribe definiciones (contrato 1.0.0)
+  GIT->>SS: knowledge-apply: conceptos, atributos, métricas SQL
+  EXP->>SS: knowledge-certify tras revisar
+  Note over SRC,SS: La empresa cambia
+  SRC->>SRC: Nueva tabla, columna renombrada, tabla retirada
+  ING->>SS: Recompilación (puede reescribir lo curado)
+  EXP->>SS: lifecycle-drift: ¿qué se ha roto o sobrescrito?
+  EXP->>GIT: Nueva versión del contrato (deprecar, revisar, retirar)
+  GIT->>SS: knowledge-apply de la nueva versión
+```
+
+La parte automática (pasos 1 a 3 y 10) es la que NVIDIA resuelve. Todo lo demás es trabajo humano que la herramienta facilita pero no sustituye. El caso 7 recorre este flujo completo.
+
+### 3.2 Cómo se responde una pregunta
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant U as Usuario o agente
+  participant FE as API pública / MCP
+  participant BE as Agente NVIDIA
+  participant SS as Ontología
+  participant DB as Fuente (solo lectura)
+  U->>FE: "¿Ingresos netos de noviembre?"
+  FE->>BE: chat/completions
+  loop Hasta enviar o agotar el límite de herramientas
+    BE->>SS: retrieve: conceptos, métricas SQL, rutas de join
+    BE->>DB: run_sql: probar valores o un borrador
+  end
+  BE->>DB: submit: SQL final validado contra el catálogo
+  DB-->>BE: Filas
+  BE-->>U: Respuesta + SQL + pasos
+  Note over U: case.py compara las filas con cada<br/>interpretación de negocio conocida
+```
+
+Cada respuesta trae su SQL. Por eso la PoC puede decir no solo si una respuesta es correcta, sino **qué definición de negocio ha usado** el agente (caso 1).
+
+## 4. Qué parte es de NVIDIA y qué parte es de la PoC
+
+| Pieza | NVIDIA Auto-Ontology | Esta PoC |
+|---|---|---|
+| Ingesta, perfilado y borrador | Sí | Fuente de datos con trampas realistas |
+| Agente text-to-SQL | Sí | Evidencia: qué interpretación elige |
+| MCP, `check_answerable` | Sí | Se usa en casos 4 y 7 |
+| Certificación por elemento | Sí (flags) | Decisión explícita `knowledge-certify` |
+| Versionado del conocimiento | Exportación Ossie | Contrato con `since` / `deprecated_in` / `retired_in` |
+| Deprecación | No hay estado nativo en v1.4.0 | Convención: nombre, descripción, sin certificar, etiqueta `deprecated` |
+| Detección de deriva | No | `lifecycle-drift` |
+| Router de intención | Piezas sueltas | Descrito, no implementado |

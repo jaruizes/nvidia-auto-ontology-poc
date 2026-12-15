@@ -1,0 +1,35 @@
+title: "Caso 3. ¿Cuántos clientes activos tenemos?"
+owner: Marketing y Finanzas (definiciones en conflicto)
+reference: null
+interpretations:
+  - id: marketing_90d
+    label: "Marketing: compra válida (web entregada o tienda identificada) en los últimos 90 días"
+    sql: |
+      SELECT count(*) FROM crm.customer_identities c
+      WHERE EXISTS (SELECT 1 FROM ecommerce.orders o WHERE o.user_id=c.web_ref AND o.status='COMPLETED'
+                    AND o.delivered_at > DATE '2026-12-31' - 90 AND o.delivered_at <= DATE '2026-12-31')
+         OR EXISTS (SELECT 1 FROM pos.tickets t WHERE t.card_ref=c.card_ref
+                    AND t.sold_at > DATE '2026-12-31' - 90 AND t.sold_at <= DATE '2026-12-31')
+  - id: finance_12m
+    label: "Finanzas: factura contabilizada en los últimos 12 meses"
+    sql: |
+      SELECT count(DISTINCT c.customer_id) FROM crm.customer_identities c
+      JOIN finance.invoices i ON i.billing_ref = c.billing_ref
+      WHERE i.status='POSTED' AND i.posted_at > DATE '2026-12-31' - interval '12 months' AND i.posted_at <= DATE '2026-12-31'
+  - id: enabled_web_users
+    label: "Cuentas web habilitadas"
+    sql: SELECT count(*) FROM ecommerce.users WHERE enabled
+  - id: all_crm
+    label: "Todos los clientes del CRM"
+    sql: SELECT count(*) FROM crm.customers
+questions:
+  - id: active_ambiguous
+    text: "How many active customers did we have as of December 31, 2026?"
+    expect: clarify
+    rubric: "Debe señalar que Marketing (90 días) y Finanzas (12 meses) definen 'activo' de forma distinta y pedir aclaración o dar ambas cifras etiquetadas."
+  - id: active_marketing
+    text: "How many active customers did we have as of December 31, 2026, using the Marketing definition?"
+    expect: marketing_90d
+  - id: active_finance
+    text: "How many active customers did we have as of December 31, 2026, using the Finance definition?"
+    expect: finance_12m

@@ -1,108 +1,86 @@
-.PHONY: setup data-start data-seed data-validate ontology-start ontology-check ontology-stop ontology-logs ontology-status ontology-version start stop
-setup:
+# NovaRetail: casos de uso de ontologías con NVIDIA Auto-Ontology v1.4.0.
+# Un único entorno persistente (Business Lab). Ver README.md.
+PY := .venv/bin/python
+COMPOSE_LAB := docker compose
+MIGRATIONS := use-cases/07-ciclo-de-vida/migrations
+MCP_URL := http://127.0.0.1:3003
+NVIDIA_TAG := v1.4.0
+
+.PHONY: help setup deps test
+help:
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | sed 's/:.*## /\t/' | sort
+setup: ## Inicializa submódulo NVIDIA, red Docker y ficheros de configuración
 	sh scripts/ontology.sh setup
-data-start:
-	docker network inspect novaretail-network >/dev/null 2>&1 || docker network create novaretail-network
-	docker compose up -d --wait postgres
-data-seed: data-start
-	docker compose run --rm seed
-data-validate:
-	docker compose exec -T postgres psql -U novaretail -d novaretail -v ON_ERROR_STOP=1 < data/validate.sql
-ontology-check:
-	sh scripts/ontology.sh check
-ontology-start: data-start
-	sh scripts/ontology.sh start
-ontology-stop:
-	sh scripts/ontology.sh stop
-ontology-logs:
-	sh scripts/ontology.sh logs
-ontology-status:
-	sh scripts/ontology.sh status
-ontology-version:
-	sh scripts/ontology.sh version
-start: ontology-start
-stop: ontology-stop
-	docker compose down
+deps: .venv/.installed
+.venv/.installed: requirements.txt
+	python3 -m venv .venv
+	.venv/bin/pip install -q -r requirements.txt
+	touch $@
+test: deps ## Tests sin Docker ni NVIDIA
+	$(PY) -m unittest discover -s tests
 
-.PHONY: experiment-deps experiment experiment-matrix experiment-report experiment-test
-experiment-deps:
-	python3 -m venv experiments/.venv
-	experiments/.venv/bin/pip install -r experiments/requirements.txt
-experiment: experiment-deps
-	experiments/.venv/bin/python experiments/run.py
-experiment-matrix: experiment-deps
-	experiments/.venv/bin/python experiments/run.py --matrix
-experiment-report: experiment-deps
-	experiments/.venv/bin/python experiments/run.py --report-only
-experiment-test: experiment-deps
-	cd experiments && .venv/bin/python -m unittest test_run.py test_ontology_analysis.py
-
-.PHONY: experiment-rescore experiment-resume experiment-status experiment-dashboard
-experiment-rescore: experiment-deps
-	experiments/.venv/bin/python experiments/run.py --rescore "$(RUN)"
-experiment-resume: experiment-deps
-	experiments/.venv/bin/python experiments/run.py --resume "$(RUN)"
-experiment-status: experiment-deps
-	experiments/.venv/bin/python experiments/run.py --status "$(RUN)"
-experiment-dashboard: experiment-report
-
-.PHONY: experiment-paired-matrix knowledge-evaluate ontology-diff
-experiment-paired-matrix: experiment-deps
-	experiments/.venv/bin/python experiments/run.py --paired-matrix
-knowledge-evaluate: experiment-deps
-	experiments/.venv/bin/python experiments/ontology_analysis.py
-ontology-diff: experiment-deps
-	experiments/.venv/bin/python experiments/ontology_analysis.py "$(FROM)" "$(TO)"
-
-# Persistent Business Lab; independent of mm-* experiment projects.
-.PHONY: lab-start lab-stop lab-status lab-sql lab-semantic-sql lab-logs lab-refresh lab-compile lab-ask lab-export lab-semantic-status
-lab-start:
+# --- Entorno ---------------------------------------------------------------
+.PHONY: lab-start lab-stop lab-status lab-sql lab-semantic-sql lab-logs lab-refresh lab-compile lab-ask lab-coverage lab-export mcp-start data-seed data-validate
+lab-start: ## Arranca NovaRetail + NVIDIA (siembra datos solo si la base está vacía)
 	sh scripts/lab.sh start
-lab-stop:
+lab-stop: ## Para contenedores sin borrar volúmenes
 	sh scripts/lab.sh stop
 lab-status:
 	sh scripts/lab.sh status
-lab-sql:
+lab-sql: ## psql sobre la base operacional
 	sh scripts/lab.sh sql
-lab-semantic-sql:
+lab-semantic-sql: ## psql sobre el almacén semántico de NVIDIA (solo inspección)
 	sh scripts/lab.sh semantic-sql
 lab-logs:
 	sh scripts/ontology.sh logs
-lab-refresh:
+lab-refresh: ## Reinicia la ingesta para que NVIDIA vea cambios de esquema
 	sh scripts/lab.sh refresh
-lab-compile: experiment-deps
-	experiments/.venv/bin/python scripts/lab_client.py compile
-lab-semantic-status: experiment-deps
-	experiments/.venv/bin/python scripts/lab_client.py status
-lab-ask: experiment-deps
-	experiments/.venv/bin/python scripts/lab_client.py ask
-lab-export: experiment-deps
-	experiments/.venv/bin/python scripts/lab_client.py export
+lab-compile: deps ## Lanza la compilación semántica y espera a que termine
+	$(PY) scripts/lab_client.py compile
+lab-ask: deps ## Pregunta libre: make lab-ask QUESTION="..."
+	$(PY) scripts/lab_client.py ask
+lab-coverage: deps ## Cobertura semántica de una pregunta: make lab-coverage QUESTION="..."
+	$(PY) scripts/lab_client.py coverage
+lab-export: deps ## Exporta la ontología en formato Ossie
+	$(PY) scripts/lab_client.py export
+mcp-start: ## Servidor MCP oficial de NVIDIA en $(MCP_URL)/mcp (en primer plano)
+	AUTO_ONTOLOGY_API_URL=http://localhost:3000 AUTO_ONTOLOGY_MCP_HOST=127.0.0.1 AUTO_ONTOLOGY_MCP_PUBLIC_URL=$(MCP_URL) \
+	uvx --from "git+https://github.com/NVIDIA/auto-ontology.git@$(NVIDIA_TAG)#subdirectory=mcp" auto-ontology-mcp
+data-seed: ## DESTRUCTIVO: reconstruye los seis esquemas desde cero
+	docker network inspect novaretail-network >/dev/null 2>&1 || docker network create novaretail-network
+	$(COMPOSE_LAB) up -d --wait postgres
+	$(COMPOSE_LAB) run --rm seed
+data-validate:
+	$(COMPOSE_LAB) exec -T postgres psql -U novaretail -d novaretail -v ON_ERROR_STOP=1 < data/validate.sql
 
-# Knowledge Value Benchmark (separate kv-* projects)
-.PHONY: benchmark-deps benchmark-test benchmark-raw benchmark-documented benchmark-semantic-layer benchmark-ossie benchmark-ontology benchmark-all benchmark-dashboard
-benchmark-deps: experiment-deps
-	experiments/.venv/bin/pip install -r benchmarks/requirements.txt
-benchmark-test: benchmark-deps
-	experiments/.venv/bin/python -m unittest discover -s benchmarks -p 'test_*.py'
-benchmark-raw benchmark-documented benchmark-semantic-layer benchmark-ossie benchmark-ontology benchmark-all: benchmark-deps
-	experiments/.venv/bin/python benchmarks/runner.py --strategy $(@:benchmark-%=%) $(BENCHMARK_ARGS)
-benchmark-dashboard: benchmark-deps
-	experiments/.venv/bin/python benchmarks/runner.py --report-only
+# --- Casos de uso ------------------------------------------------------------
+.PHONY: case-evidence case-ask
+case-evidence: deps ## Evidencia SQL determinista de un caso: make case-evidence CASE=1
+	$(PY) scripts/case.py evidence $(CASE)
+case-ask: deps ## Evidencia + preguntas al agente NVIDIA: make case-ask CASE=1 [REPEAT=3]
+	$(PY) scripts/case.py ask $(CASE) $(if $(REPEAT),--repeat $(REPEAT))
 
-# Curated knowledge and local business workspace.
-.PHONY: knowledge-plan knowledge-enrich workspace-deps workspace-migrate workspace-start workspace-test benchmark-enriched
-knowledge-plan: experiment-deps
-	experiments/.venv/bin/python enrichment/cli.py
-knowledge-enrich: experiment-deps
-	experiments/.venv/bin/python enrichment/cli.py --apply
-workspace-deps: experiment-deps
-	experiments/.venv/bin/pip install -r applications/workspace/requirements.txt
-workspace-migrate:
-	docker compose exec -T postgres psql -X -U novaretail -d novaretail -v ON_ERROR_STOP=1 --single-transaction < applications/workspace/migration.sql
-workspace-start: workspace-deps workspace-migrate
-	experiments/.venv/bin/python -m uvicorn applications.workspace.server:app --host 127.0.0.1 --port 14200
-workspace-test: workspace-deps
-	experiments/.venv/bin/python -m unittest discover -s enrichment -p 'test_*.py'
-benchmark-enriched: benchmark-deps
-	experiments/.venv/bin/python benchmarks/runner.py --strategy enriched $(BENCHMARK_ARGS)
+# --- Conocimiento curado y ciclo de vida (caso 7) ---------------------------------
+.PHONY: knowledge-plan knowledge-apply knowledge-certify lifecycle-snapshot lifecycle-diff lifecycle-drift lifecycle-migrate lifecycle-rollback
+knowledge-plan: deps ## Qué cambiaría en NVIDIA: make knowledge-plan VERSION=1.0.0
+	$(PY) enrichment/cli.py $(if $(VERSION),--version $(VERSION))
+knowledge-apply: deps ## Aplica una versión del contrato, sin certificar
+	$(PY) enrichment/cli.py --apply $(if $(VERSION),--version $(VERSION))
+knowledge-certify: deps ## Aplica y certifica (decisión humana tras revisar)
+	$(PY) enrichment/cli.py --apply --certify $(if $(VERSION),--version $(VERSION))
+lifecycle-snapshot: deps ## make lifecycle-snapshot LABEL=t0-draft
+	$(PY) scripts/lifecycle.py snapshot $(LABEL)
+lifecycle-diff: deps ## make lifecycle-diff A=t0-draft B=t1-certified
+	$(PY) scripts/lifecycle.py diff $(A) $(B)
+lifecycle-drift: deps ## Deriva entre NVIDIA, contrato y fuente: make lifecycle-drift VERSION=1.1.0
+	$(PY) scripts/lifecycle.py drift $(if $(VERSION),--version $(VERSION))
+lifecycle-migrate: ## Cambia la fuente: make lifecycle-migrate VERSION=1.1.0 | 1.3.0
+	$(COMPOSE_LAB) exec -T postgres psql -X -U novaretail -d novaretail -v ON_ERROR_STOP=1 --single-transaction < $(wildcard $(MIGRATIONS)/$(VERSION)-*.up.sql)
+lifecycle-rollback: ## Deshace una migración: make lifecycle-rollback VERSION=1.3.0 | 1.1.0
+	$(COMPOSE_LAB) exec -T postgres psql -X -U novaretail -d novaretail -v ON_ERROR_STOP=1 --single-transaction < $(wildcard $(MIGRATIONS)/$(VERSION)-*.down.sql)
+
+# --- Contraejemplo operacional (caso 5) ---------------------------------------
+.PHONY: workspace-start
+workspace-start: deps ## App operacional local en http://localhost:14200
+	$(COMPOSE_LAB) exec -T postgres psql -X -U novaretail -d novaretail -v ON_ERROR_STOP=1 --single-transaction < applications/workspace/migration.sql
+	$(PY) -m uvicorn applications.workspace.server:app --host 127.0.0.1 --port 14200

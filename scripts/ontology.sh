@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.."
 root=$(pwd)
 upstream="$root/infrastructure/auto-ontology"
 envfile="$root/infrastructure/auto-ontology.env"
-pin=25318762ed36b717b4d87a6826e09ea42fccef3f
+pin=f6a21107b6da9522f470114262e692e54c0c796a
 compose() {
   docker compose --project-name novaretail-ontology --env-file "$envfile" -f "$upstream/docker-compose.yml" -f "$root/infrastructure/auto-ontology.override.yaml" "$@"
 }

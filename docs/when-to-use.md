@@ -1,4 +1,6 @@
-# ¿Qué aporta una ontología frente a SQL determinista?
+# Cuándo usar una ontología (y cuándo no)
+
+Este documento razona la tesis de la PoC. La evidencia está en los [casos de uso](../use-cases/README.md) y la arquitectura en [architecture.md](architecture.md).
 ## 1. Respuesta corta
 Si sabemos qué pregunta resolver y conocemos la fórmula, SQL determinista es suficiente. Para un dashboard financiero recurrente usaríamos SQL parametrizado, una vista o una API certificada. No introduciríamos un LLM para repetir una operación conocida. El objetivo de una ontología es representar conceptos, relaciones y significado reutilizable; no sustituir el cálculo.
 ```mermaid
@@ -74,12 +76,12 @@ flowchart TD
  V --> E
  E --> D[(Datos)]
 ```
-El dashboard diario no necesita un LLM por cada KPI. El agente de análisis sí puede utilizarlo para identificar una combinación nueva, pero idealmente ejecuta métricas certificadas en lugar de recrear sus fórmulas. Este router es una propuesta arquitectónica, no funcionalidad implementada actualmente.
+El dashboard diario no necesita un LLM por cada KPI. El agente de análisis sí puede utilizarlo para identificar una combinación nueva, pero idealmente ejecuta métricas certificadas en lugar de recrear sus fórmulas. Este router es una propuesta arquitectónica, no funcionalidad implementada actualmente. Ver la [vista lógica](architecture.md#1-vista-lógica).
 ## 7. Casos que ilustran el valor
-- Customer identity: CRM, web_ref, card_ref y billing_ref representan identidades relacionadas; el grafo puede hacer explícito el puente.
-- Active customer: Marketing usa 90 días y Finance 12 meses de facturas contabilizadas. Se requiere contexto o aclaración.
-- ROAS: sin gasto publicitario no es calculable; descuentos comerciales no son sustituto. La ontología puede expresar esta limitación, pero el consumidor debe respetarla.
-- Net revenue: propietario Finance, fecha contable y cálculo aprobado. Un nombre común no garantiza una definición común.
+- [Caso 2](../use-cases/02-cliente-360/README.md), customer identity: CRM, web_ref, card_ref y billing_ref representan identidades relacionadas; el grafo puede hacer explícito el puente.
+- [Caso 3](../use-cases/03-cliente-activo/README.md), active customer: Marketing usa 90 días y Finance 12 meses de facturas contabilizadas. Se requiere contexto o aclaración.
+- [Caso 4](../use-cases/04-preguntas-sin-datos/README.md), ROAS: sin gasto publicitario no es calculable; descuentos comerciales no son sustituto. La ontología puede expresar esta limitación, pero el consumidor debe respetarla.
+- [Caso 1](../use-cases/01-ingresos-netos/README.md), net revenue: propietario Finance, fecha contable y cálculo aprobado. Un nombre común no garantiza una definición común.
 ## 8. Desacoplamiento y gobierno
 ```mermaid
 flowchart LR
@@ -92,37 +94,30 @@ flowchart LR
  S --> D[(Enterprise data)]
 ```
 La autoridad no tiene por qué ser un equipo central único; los dominios pueden ser propietarios de sus definiciones. Una certificación es metadato hasta que el runtime impone su uso. El versionado y la trazabilidad permiten revisar cambios sin replicar conocimiento por consumidor.
-## 9. Cómo demostrar valor
-Mantener modelo, datos, preguntas, permisos y presupuesto comparables. Evaluar cinco escenarios:
-| Escenario | Contexto |
-|---|---|
-| Raw data | Esquema físico |
-| Documented data | Esquema y reglas |
-| Traditional semantic layer | Vistas y métricas certificadas |
-| Automatic ontology | Conocimiento descubierto |
-| Certified ontology | Enriquecimiento y validación |
-Usar preguntas reservadas, combinaciones no previstas, métricas ambiguas y preguntas sin datos. Medir exactitud, evidencia, latencia, tokens si se dispone de ellos, coste y mantenimiento. Igualar capacidades del agente cuando sea posible; si cambia el motor, declarar el factor de confusión.
-```mermaid
-flowchart LR
- B[Benchmark común] --> R[Raw]
- B --> D[Documented]
- B --> S[Semantic layer]
- B --> O[Auto ontology]
- B --> C[Certified ontology]
- R --> E[Evaluación]
- D --> E
- S --> E
- O --> E
- C --> E
-```
-No asumir que ganará la ontología. Si vistas y documentación consiguen el mismo resultado con menos complejidad, es una conclusión útil.
-## 10. Criterio de adopción
+## 9. Criterio de adopción
 Para CRUD, reporting fijo y métricas conocidas, preferir mecanismos deterministas. Para agentes generalistas, análisis entre dominios y necesidades nuevas, investigar si el conocimiento componible aporta valor. El caso real depende de calidad, gobierno, latencia, coste y complejidad. La ontología representa significado, SQL ejecuta cálculos, y el modelo razona sobre la intención. Son capacidades complementarias.
 
-## 11. Prueba práctica en Business Lab
+## 10. Lista de comprobación antes de adoptar
 
-El [entorno permanente](business-lab.md) permite lanzar una consulta SQL independiente en DataGrip y una pregunta equivalente mediante `make lab-ask QUESTION="What was our net revenue in November 2026?"`. El resultado incluye el SQL generado y sus filas. Ambos caminos utilizan la misma base operacional, pero la consulta Gold SQL permanece fuera del contexto del agente. Evitar escrituras concurrentes si se quiere comparar exactamente el mismo estado de datos.
+Una ontología merece la inversión cuando se cumplen varias de estas condiciones. Son las mismas que plantea la documentación de NVIDIA, contrastadas con los casos de la PoC:
 
-## 12. Benchmark implementado
+| Condición | Caso que lo muestra |
+|---|---|
+| Las preguntas son variadas, abiertas o ambiguas | 1, 3 |
+| Los datos están repartidos en sistemas con definiciones solapadas o en conflicto | 1, 2 |
+| Las definiciones deben reutilizarse y gobernarse entre equipos y agentes | 1, 7 |
+| El modelo no puede llevar toda la documentación en su contexto | 2 |
+| Hay que saber decir "no se puede" | 4 |
 
-[Knowledge Value Benchmark](knowledge-value-benchmark.md) incorpora los escenarios raw, documented, semantic-layer, Ossie y NVIDIA nativo. La ontología enriquecida se incorporará en la siguiente iteración. El resultado depende de las ejecuciones, no de una hipótesis asumida.
+Y no la merece, o no todavía, cuando:
+
+| Condición | Caso |
+|---|---|
+| Las preguntas y fórmulas son conocidas de antemano | 5 |
+| Se necesita escribir datos o latencia de milisegundos | 5 |
+| El problema es de calidad o ausencia de datos | 6 |
+| No hay responsables de dominio dispuestos a curar y certificar | 7 |
+
+## 11. Cómo se mide el valor
+
+En lugar de un benchmark genérico, cada caso compara las interpretaciones posibles de una pregunta de negocio (SQL determinista) con lo que responde el agente, antes y después de curar la ontología. El resultado no es solo acierto o fallo: es **qué definición ha usado**. Ver [use-cases/README.md](../use-cases/README.md).
