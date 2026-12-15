@@ -150,6 +150,7 @@ Cómo se depreca y retira algo:
 ## Lo que falta o depende de NVIDIA
 
 - **Relaciones por importación de modelo.** v1.4.0 no tiene un endpoint para crear una relación suelta. Los puentes se cargan exportando el modelo, añadiendo las FK semánticas e importándolo sin reemplazar (solo añade). Para deshacerlo se reimporta la copia de antes con reemplazo. Al retirar un puente, la importación no lo borra: desaparece cuando se retira la tabla.
+- **No todo puente es una FK.** Los canjes de campañas apuntan a un pedido web o a un ticket de tienda según su canal. Esa referencia polimórfica se queda como regla en la descripción y no como relación; por eso Marketing sigue suelto en el grafo, y es lo correcto ([caso 2](../use-cases/02-cliente-360/README.md)).
 - **Sin estado "deprecado" nativo.** Se modela con nombre, descripción, certificación y etiqueta.
 - **Lo editado en la UI no vuelve a Git.** Se detecta como deriva, pero no se convierte en un PR.
 - **Negocio no edita JSON.** El contrato es el formato en el que se guarda, no la herramienta de trabajo. La herramienta podría ser un asistente de IA que proponga el PR con evidencia, o el glosario que ya use la empresa.
