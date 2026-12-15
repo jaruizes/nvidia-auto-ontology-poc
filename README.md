@@ -21,7 +21,7 @@ Una ontología no calcula ni sustituye al SQL. Hace explícito **qué significan
 | 5 | [KPIs fijos y operaciones](use-cases/05-kpis-fijos/README.md) | ❌ No | SQL en milisegundos; el agente tarda decenas de segundos por respuesta, según NVIDIA |
 | 6 | [Datos incompletos](use-cases/06-calidad-de-datos/README.md) | ❌ No lo arregla | 12,9 % de ventas en tienda sin cliente |
 | 7 | [Ciclo de vida](use-cases/07-ciclo-de-vida/README.md) | ⚠️ Solo con gobierno | Cambio de esquema, de definición y retirada |
-| 8 | [Una definición, varias plataformas](use-cases/08-ossie-multiplataforma/README.md) | ⚠️ Ossie comparte el contenido, no el gobierno | Por Snowflake llegan las 8 métricas pero reescritas; por NVIDIA se pierden 7 de 8 |
+| 8 | [Una definición, varias plataformas](use-cases/08-ossie-multiplataforma/README.md) | ⚠️ Ossie comparte el contenido, no el gobierno | Por Snowflake llegan las 10 métricas pero reescritas; por NVIDIA se pierden 9 de 10 |
 
 Las cifras salen de `make case-evidence` y `make ossie-roundtrip` sobre el seed determinista. Las respuestas del agente se obtienen con `make case-ask` y dependen de cada ejecución.
 
@@ -50,7 +50,19 @@ make case-ask CASE=1        # misma pregunta al agente de NVIDIA
 make mcp-start              # opcional: la misma ontología para Claude, Cursor u otro agente
 ```
 
-## Demo visual
+## Demo: la app de negocio que no se entera del cambio
+
+La idea de fondo de la PoC: varios sistemas con su propio modelo SQL, una capa de conocimiento encima y aplicaciones de negocio que solo hablan con esa capa. Cuando el modelo SQL cambia, se actualiza la ontología y las aplicaciones siguen funcionando sin tocar su código.
+
+```sh
+make app-reset                    # fuente y ontología en la versión 1.0.0
+make app-start                    # http://localhost:14300, Copiloto de campañas
+make app-change VERSION=1.1.0     # en otra terminal: cambia el esquema y publica la ontología nueva
+```
+
+La app con ontología pasa sola a la versión nueva y da el mismo resultado; la misma operación con SQL fijo falla. Guion completo y límites en [applications/campaign-copilot](applications/campaign-copilot/README.md).
+
+## Demo visual de los casos
 
 ```sh
 make demo                   # http://localhost:14200, sin NVIDIA ni base de datos
@@ -66,9 +78,9 @@ Cuatro vistas: los casos con su evidencia, el grafo de la ontología por versió
 ```
 use-cases/       ocho casos: README + case.yaml (interpretaciones SQL y preguntas)
 knowledge/       contrato curado y versionado (since / deprecated_in / retired_in), su aplicación a NVIDIA y su exportación a Ossie
-scripts/         cliente NVIDIA, ejecutor de casos, ciclo de vida, ida y vuelta por Ossie, datos de la demo
+scripts/         cliente NVIDIA, ejecutor de casos, ciclo de vida, pipeline de cambio, ida y vuelta por Ossie
 data/            esquema y seed determinista de NovaRetail
-applications/    demo visual estática (applications/demo)
+applications/    app de negocio (campaign-copilot) y demo visual estática (demo)
 infrastructure/  NVIDIA Auto-Ontology v1.4.0 (submódulo) y override de red
 ```
 

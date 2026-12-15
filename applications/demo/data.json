@@ -30,7 +30,7 @@
      "group": null,
      "value": 1286158.0,
      "error": null,
-     "ms": 3.4
+     "ms": 11.0
     },
     {
      "id": "store_tickets",
@@ -38,7 +38,7 @@
      "group": null,
      "value": 1323419.35,
      "error": null,
-     "ms": 1.7
+     "ms": 1.8
     },
     {
      "id": "invoices_issued",
@@ -46,7 +46,7 @@
      "group": null,
      "value": 1424573.0,
      "error": null,
-     "ms": 3.2
+     "ms": 3.1
     },
     {
      "id": "sales_minus_returns",
@@ -54,7 +54,7 @@
      "group": null,
      "value": 1785819.64,
      "error": null,
-     "ms": 2.6
+     "ms": 4.1
     },
     {
      "id": "gross_sales",
@@ -62,7 +62,7 @@
      "group": null,
      "value": 1816876.71,
      "error": null,
-     "ms": 1.8
+     "ms": 1.7
     }
    ],
    "agent": null
@@ -95,7 +95,7 @@
      "group": null,
      "value": 1898.0,
      "error": null,
-     "ms": 7.6
+     "ms": 9.5
     },
     {
      "id": "naive_same_id",
@@ -103,7 +103,7 @@
      "group": null,
      "value": 0.0,
      "error": null,
-     "ms": 1.4
+     "ms": 1.5
     },
     {
      "id": "web_only",
@@ -111,7 +111,7 @@
      "group": null,
      "value": 757.46,
      "error": null,
-     "ms": 1.9
+     "ms": 1.5
     },
     {
      "id": "web_and_store_gross",
@@ -119,7 +119,7 @@
      "group": null,
      "value": 2308.68,
      "error": null,
-     "ms": 4.0
+     "ms": 3.6
     },
     {
      "id": "omnichannel_2026",
@@ -127,7 +127,7 @@
      "group": "secondary",
      "value": 1873.0,
      "error": null,
-     "ms": 6.1
+     "ms": 5.8
     },
     {
      "id": "omnichannel_naive",
@@ -135,7 +135,7 @@
      "group": "secondary",
      "value": 0.0,
      "error": null,
-     "ms": 4.9
+     "ms": 5.6
     }
    ],
    "agent": null
@@ -174,7 +174,7 @@
      "group": null,
      "value": 1807.0,
      "error": null,
-     "ms": 212.1
+     "ms": 332.6
     },
     {
      "id": "finance_12m",
@@ -182,7 +182,7 @@
      "group": null,
      "value": 2096.0,
      "error": null,
-     "ms": 12.7
+     "ms": 13.8
     },
     {
      "id": "enabled_web_users",
@@ -190,7 +190,7 @@
      "group": null,
      "value": 2273.0,
      "error": null,
-     "ms": 0.6
+     "ms": 0.5
     },
     {
      "id": "all_crm",
@@ -232,7 +232,7 @@
      "group": null,
      "value": 80.12,
      "error": null,
-     "ms": 1.8
+     "ms": 3.4
     },
     {
      "id": "bf_discounts",
@@ -252,7 +252,7 @@
    "problem": "ninguno que necesite una ontología",
    "verdict": "no aporta; usa SQL, vistas o una API",
    "mark": "no",
-   "context": "El dashboard diario de Operaciones muestra siempre lo mismo: productos activos, pedidos pendientes, stock disponible. La aplicación operacional (el Workspace de este repo) da de alta clientes, pedidos y casos de soporte.",
+   "context": "El dashboard diario de Operaciones muestra siempre lo mismo: productos activos, pedidos pendientes, stock disponible. Las aplicaciones operacionales dan de alta clientes, pedidos y casos de soporte.",
    "reference": null,
    "questions": [
     {
@@ -286,7 +286,7 @@
      "group": null,
      "value": 815.0,
      "error": null,
-     "ms": 0.9
+     "ms": 1.0
     },
     {
      "id": "available_stock",
@@ -294,7 +294,7 @@
      "group": null,
      "value": 2920750.0,
      "error": null,
-     "ms": 1.9
+     "ms": 1.7
     }
    ],
    "agent": null
@@ -329,7 +329,7 @@
      "group": null,
      "value": 5710081.96,
      "error": null,
-     "ms": 2.8
+     "ms": 2.7
     },
     {
      "id": "store_sales_identified",
@@ -337,7 +337,7 @@
      "group": null,
      "value": 4973265.77,
      "error": null,
-     "ms": 4.3
+     "ms": 4.1
     },
     {
      "id": "anonymous_share",
@@ -345,7 +345,7 @@
      "group": "secondary",
      "value": 12.9,
      "error": null,
-     "ms": 3.1
+     "ms": 2.8
     },
     {
      "id": "draft_invoices_nov",
@@ -353,7 +353,7 @@
      "group": "secondary",
      "value": 347.0,
      "error": null,
-     "ms": 3.2
+     "ms": 2.8
     }
    ],
    "agent": null
@@ -408,7 +408,7 @@
      "group": null,
      "value": 1286158.0,
      "error": null,
-     "ms": 2.2
+     "ms": 2.0
     },
     {
      "id": "stock_before_rename",
@@ -416,7 +416,7 @@
      "group": null,
      "value": 2920750.0,
      "error": null,
-     "ms": 1.7
+     "ms": 1.4
     },
     {
      "id": "stock_after_rename",
@@ -424,7 +424,7 @@
      "group": null,
      "value": null,
      "error": "column \"reserved_units\" does not exist",
-     "ms": 0.4
+     "ms": 0.3
     },
     {
      "id": "support_nov",
@@ -440,7 +440,7 @@
      "group": null,
      "value": 2096.0,
      "error": null,
-     "ms": 11.9
+     "ms": 11.6
     },
     {
      "id": "active_finance_6m",
@@ -448,7 +448,7 @@
      "group": null,
      "value": 1873.0,
      "error": null,
-     "ms": 9.5
+     "ms": 8.9
     }
    ],
    "agent": null
@@ -472,7 +472,7 @@
     "version": "1.0.0",
     "date": "2026-12-15",
     "owner": "Finanzas, Marketing, CRM",
-    "change": "Primera curación sobre el borrador automático: identidades, ingresos netos, margen, stock disponible y clientes activos."
+    "change": "Primera curación sobre el borrador automático: identidades, ingresos netos, margen, stock disponible, unidades vendidas, compras abiertas y clientes activos."
    },
    {
     "version": "1.1.0",
@@ -684,6 +684,30 @@
        "available_units": "SUM(on_hand - reserved)"
       }
      }
+    }
+   },
+   {
+    "id": "units_sold",
+    "source": "inventory.stock_items",
+    "name": "Units Sold",
+    "description": "Units sold per SKU across channels: completed online orders by order date and store ticket lines by sale date. Products and store articles map to inventory SKUs through sku. Returns are not subtracted (demand signal). Aggregate value by sku and sale_date.",
+    "sql": "SELECT p.sku, 'ONLINE' AS channel, o.ordered_at AS sale_date, i.qty AS value FROM ecommerce.order_items i JOIN ecommerce.orders o USING(order_id) JOIN ecommerce.products p USING(product_id) WHERE o.status='COMPLETED' UNION ALL SELECT a.sku, 'STORE', t.sold_at, l.units FROM pos.ticket_lines l JOIN pos.tickets t USING(ticket_id) JOIN pos.articles a USING(article_code)",
+    "since": "1.0.0",
+    "ossie": {
+     "query_dataset": true,
+     "aggregate": "SUM(value)"
+    }
+   },
+   {
+    "id": "open_purchase_units",
+    "source": "inventory.purchase_orders",
+    "name": "Open Purchase Units",
+    "description": "Units already ordered to suppliers and not yet received (purchase orders with status OPEN), per SKU and warehouse. Add them to available stock before proposing a new order.",
+    "sql": "SELECT sku, warehouse_id, ordered_at, quantity AS value FROM inventory.purchase_orders WHERE status='OPEN'",
+    "since": "1.0.0",
+    "ossie": {
+     "query_dataset": true,
+     "aggregate": "SUM(value)"
     }
    },
    {
@@ -1070,16 +1094,16 @@
    "rows": [
     {
      "element": "Datasets",
-     "total": 19,
-     "intact": 19,
+     "total": 21,
+     "intact": 21,
      "changed": 0,
      "lost": 0,
      "notes": ""
     },
     {
      "element": "Descripción de dataset",
-     "total": 17,
-     "intact": 17,
+     "total": 19,
+     "intact": 19,
      "changed": 0,
      "lost": 0,
      "notes": ""
@@ -1102,8 +1126,8 @@
     },
     {
      "element": "Campos",
-     "total": 76,
-     "intact": 76,
+     "total": 84,
+     "intact": 84,
      "changed": 0,
      "lost": 0,
      "notes": ""
@@ -1134,18 +1158,18 @@
     },
     {
      "element": "Métricas",
-     "total": 8,
+     "total": 10,
      "intact": 0,
-     "changed": 8,
+     "changed": 10,
      "lost": 0,
-     "notes": "0 de 8 conservan la expresión portable (`sql`)"
+     "notes": "0 de 10 conservan la expresión portable (`sql`)"
     },
     {
      "element": "Gobierno de métricas (deprecación, sustituta)",
-     "total": 6,
+     "total": 8,
      "intact": 0,
      "changed": 0,
-     "lost": 6,
+     "lost": 8,
      "notes": ""
     },
     {
@@ -1164,10 +1188,10 @@
    "rows": [
     {
      "element": "Datasets",
-     "total": 19,
+     "total": 21,
      "intact": 15,
      "changed": 0,
-     "lost": 4,
+     "lost": 6,
      "notes": ""
     },
     {
@@ -1228,18 +1252,18 @@
     },
     {
      "element": "Métricas",
-     "total": 8,
+     "total": 10,
      "intact": 0,
      "changed": 1,
-     "lost": 7,
+     "lost": 9,
      "notes": "0 de 1 conservan la expresión portable (`sql`); rotas porque dependen de una métrica perdida: `net_revenue`"
     },
     {
      "element": "Gobierno de métricas (deprecación, sustituta)",
-     "total": 6,
+     "total": 8,
      "intact": 0,
      "changed": 0,
-     "lost": 6,
+     "lost": 8,
      "notes": ""
     },
     {
@@ -1256,6 +1280,8 @@
     "finance_invoices.posted_amount",
     "inventory_stock_levels.available_units",
     "m_gross_margin.gross_margin",
+    "m_units_sold.units_sold",
+    "m_open_purchase_units.open_purchase_units",
     "m_identified_purchases.identified_purchases",
     "m_active_customers_marketing.active_customers_marketing",
     "m_active_customers_finance_12m.active_customers_finance_12m"

@@ -30,14 +30,14 @@ Todo funciona sin conexión: no hace falta NVIDIA arrancado ni cuenta de Snowfla
 
 | Elemento | Snowflake: intacto / cambia / se pierde | NVIDIA: intacto / cambia / se pierde |
 |---|---|---|
-| Datasets (19) | 19 / 0 / 0 | 15 / 0 / 4 (los definidos por consulta no son tablas físicas) |
-| Descripciones de dataset | 17 / 0 / 0 | 13 / 0 / 0 |
+| Datasets (21) | 21 / 0 / 0 | 15 / 0 / 6 (los definidos por consulta no son tablas físicas) |
+| Descripciones de dataset | 19 / 0 / 0 | 13 / 0 / 0 |
 | Sinónimos de negocio (`ai_context`) | 13 / 0 / 0 | 0 / 0 / 13 |
-| Campos y sus descripciones | 76 y 2, intactos | 69 y 2, intactos |
+| Campos y sus descripciones | 84 y 2, intactos | 69 y 2, intactos |
 | Relaciones (14, 8 curadas sin FK) | 14 / 0 / 0 | 14 / 0 / 0 |
 | Instrucciones de las relaciones curadas | 0 / 0 / 8 | 0 / 0 / 8 |
-| Métricas (8) | 0 / 8 / 0: todas llegan, ninguna conserva la expresión portable | 0 / 1 / 7: solo sobrevive `net_revenue`, y rota |
-| Gobierno de datasets y métricas | se pierde todo (19 elementos) | se pierde todo (19 elementos) |
+| Métricas (10) | 0 / 10 / 0: todas llegan, ninguna conserva la expresión portable | 0 / 1 / 9: solo sobrevive `net_revenue`, y rota |
+| Gobierno de datasets y métricas | se pierde todo (21 elementos) | se pierde todo (21 elementos) |
 | Instrucciones del modelo | se pierden | se pierden |
 
 Lo que significa:

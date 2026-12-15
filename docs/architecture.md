@@ -105,6 +105,8 @@ flowchart LR
     UI[Navegador<br/>localhost:3000]
     CLI[make / scripts Python<br/>case.py, lifecycle.py, knowledge/cli.py]
     WS[Demo estática<br/>localhost:14200]
+    APP[App de negocio<br/>Copiloto de campañas<br/>localhost:14300]
+    REG[(Registro de publicación<br/>lab/registry)]
     MCP[auto-ontology-mcp<br/>127.0.0.1:3003/mcp]
     EXT[Claude Desktop / Cursor]
   end
@@ -126,6 +128,10 @@ flowchart LR
   CLI -->|REST + sesión admin| FE
   CLI -->|SQL lector| OP
   CLI -->|demo_data.py: JSON| WS
+  CLI -->|evolve.py: verifica y publica| REG
+  APP -->|versión en vigor| REG
+  APP -.->|KNOWLEDGE_SOURCE=nvidia| FE
+  APP -->|SQL lector| OP
   EXT -->|MCP + OAuth| MCP --> FE
   FE --> BE
   FE --> SS
@@ -150,6 +156,8 @@ flowchart LR
 | `auto-ontology-mcp` | NVIDIA v1.4.0 vía `uvx` | Herramientas MCP de solo lectura sobre la API pública | `127.0.0.1:3003` |
 | `novaretail-db` | Este repo | Datos operacionales sintéticos | `127.0.0.1:5434` |
 | Demo | Este repo | Vista estática de casos, ontología, ciclo de vida y Ossie | `127.0.0.1:14200` |
+| Copiloto de campañas | Este repo | App de negocio que solo usa términos de la ontología | `127.0.0.1:14300` |
+| Registro de publicación | Este repo (`lab/registry`) | Versión en vigor, verificada contra el esquema actual | Fichero local |
 | Conversores Ossie | `apache/ossie-converters` (fijado) | Traducen Ossie a Snowflake y NVIDIA y de vuelta; sin conexión | CLI local |
 | Contrato curado | Este repo, Git | Conocimiento experto versionado | Se aplica por API |
 
@@ -214,6 +222,33 @@ sequenceDiagram
 
 Cada respuesta trae su SQL. Por eso la PoC puede decir no solo si una respuesta es correcta, sino **qué definición de negocio ha usado** el agente (caso 1).
 
+### 3.3 Cuando cambia el modelo SQL
+
+Las aplicaciones de negocio no dependen de tablas, sino de términos de la ontología. Cuando el esquema cambia, el pipeline (`make app-change`) absorbe el cambio en la capa de conocimiento y publica una versión nueva. Las aplicaciones la usan en su siguiente petición sin cambiar código ([Copiloto de campañas](../applications/campaign-copilot/README.md)).
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant OPS as Equipo de datos
+  participant SRC as Fuente NovaRetail
+  participant PIPE as Pipeline (evolve.py)
+  participant GIT as Contrato en Git
+  participant NV as NVIDIA Auto-Ontology
+  participant REG as Registro de publicación
+  participant APP as App de negocio
+  OPS->>SRC: Migración (renombra una columna)
+  PIPE->>SRC: Lee el esquema y lo compara con el publicado
+  PIPE->>PIPE: Impacto: qué métricas publicadas dejan de ejecutar
+  PIPE->>GIT: Propone la reparación y la compara con la revisión curada
+  PIPE->>SRC: Verifica la versión nueva: SQL e interfaz de cada métrica
+  PIPE->>NV: Reingesta, recompila, aplica y certifica (si está arrancado)
+  PIPE->>REG: Publica la versión nueva (y la exporta a Ossie)
+  APP->>REG: ¿Qué versión está en vigor? ¿Cuál es el SQL de "Available Stock"?
+  APP->>SRC: Ejecuta, con el mismo resultado que antes del cambio
+```
+
+Si la versión nueva no verifica, o cambia las columnas que devuelve una métrica, no se publica y las aplicaciones siguen con la anterior.
+
 ## 4. Qué parte es de NVIDIA y qué parte es de la PoC
 
 | Pieza | NVIDIA Auto-Ontology | Esta PoC |
@@ -224,6 +259,7 @@ Cada respuesta trae su SQL. Por eso la PoC puede decir no solo si una respuesta 
 | Certificación por elemento | Sí (flags) | Decisión explícita `knowledge-certify` |
 | Versionado del conocimiento | Exportación Ossie | Contrato con `since` / `deprecated_in` / `retired_in` |
 | Deprecación | No hay estado nativo en v1.4.0 | Convención: nombre, descripción, sin certificar, etiqueta `deprecated` |
-| Detección de deriva | No | `lifecycle-drift` |
+| Detección de deriva | No | `lifecycle-drift` y el pipeline `app-change` |
+| Publicación verificada para aplicaciones | Certificación por elemento | Registro con la versión en vigor y compatibilidad de interfaz |
 | Router de intención | Piezas sueltas | Descrito, no implementado |
 | Intercambio con otras plataformas | Conversor Ossie oficial (solo tablas físicas) | `to_ossie.py` y la ida y vuelta del caso 8 |

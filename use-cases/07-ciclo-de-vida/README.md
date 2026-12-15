@@ -108,7 +108,11 @@ make lifecycle-rollback VERSION=1.1.0
 
 `make case-ask CASE=7` repite las mismas preguntas sonda en cada fase. La columna "Coincide con" muestra qué definición usa el agente: stock con `reserved` o `reserved_units`, clientes activos de 12 o de 6 meses.
 
-Mientras la fase 2 está aplicada, la evidencia del caso 5 (el dashboard de Operaciones) falla porque usan la columna antigua. Es intencionado: un cambio de esquema rompe a todos los consumidores, deterministas o no. La diferencia es que el SQL falla de forma ruidosa y la ontología puede fallar en silencio.
+Mientras la fase 2 está aplicada, la evidencia del caso 5 (el dashboard de Operaciones) falla porque usa la columna antigua. Es intencionado: un cambio de esquema rompe a todos los consumidores, deterministas o no. La diferencia es que el SQL falla de forma ruidosa y la ontología puede fallar en silencio.
+
+### Lo mismo, visto desde una aplicación de negocio
+
+`make app-change VERSION=1.1.0` ejecuta las fases 2 a 4 como un pipeline en un solo comando: migra, detecta el cambio, mide el impacto, propone la reparación, verifica la versión nueva, la aplica en NVIDIA si está arrancado y la publica. El [Copiloto de campañas](../../applications/campaign-copilot/README.md) enseña el efecto: la app que usa términos de la ontología pasa a la versión nueva sin tocar código, y la misma app con SQL fijo se rompe. Funciona sin NVIDIA, contra el registro de publicación local.
 
 ## Qué hay que comprobar al ejecutarlo
 

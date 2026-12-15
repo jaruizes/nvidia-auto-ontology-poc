@@ -6,7 +6,7 @@
       "version": "1.0.0",
       "date": "2026-12-15",
       "owner": "Finanzas, Marketing, CRM",
-      "change": "Primera curación sobre el borrador automático: identidades, ingresos netos, margen, stock disponible y clientes activos."
+      "change": "Primera curación sobre el borrador automático: identidades, ingresos netos, margen, stock disponible, unidades vendidas, compras abiertas y clientes activos."
     },
     {
       "version": "1.1.0",
@@ -218,6 +218,30 @@
             "available_units": "SUM(on_hand - reserved)"
           }
         }
+      }
+    },
+    {
+      "id": "units_sold",
+      "source": "inventory.stock_items",
+      "name": "Units Sold",
+      "description": "Units sold per SKU across channels: completed online orders by order date and store ticket lines by sale date. Products and store articles map to inventory SKUs through sku. Returns are not subtracted (demand signal). Aggregate value by sku and sale_date.",
+      "sql": "SELECT p.sku, 'ONLINE' AS channel, o.ordered_at AS sale_date, i.qty AS value FROM ecommerce.order_items i JOIN ecommerce.orders o USING(order_id) JOIN ecommerce.products p USING(product_id) WHERE o.status='COMPLETED' UNION ALL SELECT a.sku, 'STORE', t.sold_at, l.units FROM pos.ticket_lines l JOIN pos.tickets t USING(ticket_id) JOIN pos.articles a USING(article_code)",
+      "since": "1.0.0",
+      "ossie": {
+        "query_dataset": true,
+        "aggregate": "SUM(value)"
+      }
+    },
+    {
+      "id": "open_purchase_units",
+      "source": "inventory.purchase_orders",
+      "name": "Open Purchase Units",
+      "description": "Units already ordered to suppliers and not yet received (purchase orders with status OPEN), per SKU and warehouse. Add them to available stock before proposing a new order.",
+      "sql": "SELECT sku, warehouse_id, ordered_at, quantity AS value FROM inventory.purchase_orders WHERE status='OPEN'",
+      "since": "1.0.0",
+      "ossie": {
+        "query_dataset": true,
+        "aggregate": "SUM(value)"
       }
     },
     {

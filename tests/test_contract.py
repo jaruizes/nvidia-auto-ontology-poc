@@ -87,7 +87,7 @@ class PlanTest(unittest.TestCase):
     def test_first_version_creates_metrics_without_certifying(self):
         ops = plan(FakeClient(self.contract), "1.0.0", certify=False, contract=self.contract)
         created = [o for o in ops if o[0] == "POST"]
-        self.assertEqual(len(created), 6)
+        self.assertEqual(len(created), 8)
         self.assertFalse(any(o[2].get("certified") for o in ops if o[0] == "CERTIFY"))
         self.assertFalse(any("Support" in o[3] for o in ops), "support_cases aún no existe en 1.0.0")
 

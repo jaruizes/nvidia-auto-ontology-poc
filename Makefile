@@ -88,6 +88,22 @@ ossie-publish: deps ## Publica el contrato como Ossie y lo valida: make ossie-pu
 ossie-roundtrip: deps ## Ida y vuelta por Snowflake y NVIDIA, con informe de pérdidas
 	sh scripts/ossie.sh roundtrip
 
+# --- App de negocio y pipeline de cambio -----------------------------------------
+.PHONY: app-start app-publish app-change app-rollback app-reset app-status
+app-start: deps ## App de negocio en http://localhost:14300 (KNOWLEDGE_SOURCE=nvidia para leer de NVIDIA)
+	@echo "Copiloto de campañas en http://localhost:14300"
+	$(PY) -m uvicorn server:app --app-dir applications/campaign-copilot --host 127.0.0.1 --port 14300
+app-publish: deps ## Publica una versión verificada: make app-publish VERSION=1.0.0
+	$(PY) scripts/evolve.py publish --version $(VERSION)
+app-change: deps ## Cambia el modelo SQL y publica la ontología nueva: make app-change VERSION=1.1.0
+	$(PY) scripts/evolve.py change --version $(VERSION)
+app-rollback: deps ## Deshace un cambio: make app-rollback VERSION=1.1.0
+	$(PY) scripts/evolve.py rollback --version $(VERSION)
+app-reset: deps ## Vuelve a la versión 1.0.0 (fuente y ontología) para repetir la demo
+	$(PY) scripts/evolve.py reset
+app-status: deps ## Versión publicada y últimos eventos del pipeline
+	$(PY) scripts/evolve.py status
+
 # --- Demo visual ---------------------------------------------------------------
 .PHONY: demo-data demo
 demo-data: deps ## Regenera los datos de la demo (evidencia, respuestas guardadas, Ossie)
