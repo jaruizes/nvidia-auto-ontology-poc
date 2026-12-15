@@ -30,7 +30,7 @@
      "group": null,
      "value": 1286158.0,
      "error": null,
-     "ms": 11.0
+     "ms": 54.3
     },
     {
      "id": "store_tickets",
@@ -38,7 +38,7 @@
      "group": null,
      "value": 1323419.35,
      "error": null,
-     "ms": 1.8
+     "ms": 2.8
     },
     {
      "id": "invoices_issued",
@@ -54,7 +54,7 @@
      "group": null,
      "value": 1785819.64,
      "error": null,
-     "ms": 4.1
+     "ms": 4.6
     },
     {
      "id": "gross_sales",
@@ -62,7 +62,7 @@
      "group": null,
      "value": 1816876.71,
      "error": null,
-     "ms": 1.7
+     "ms": 1.8
     }
    ],
    "agent": null
@@ -95,7 +95,7 @@
      "group": null,
      "value": 1898.0,
      "error": null,
-     "ms": 9.5
+     "ms": 10.1
     },
     {
      "id": "naive_same_id",
@@ -103,7 +103,7 @@
      "group": null,
      "value": 0.0,
      "error": null,
-     "ms": 1.5
+     "ms": 2.4
     },
     {
      "id": "web_only",
@@ -135,7 +135,7 @@
      "group": "secondary",
      "value": 0.0,
      "error": null,
-     "ms": 5.6
+     "ms": 6.3
     }
    ],
    "agent": null
@@ -174,7 +174,7 @@
      "group": null,
      "value": 1807.0,
      "error": null,
-     "ms": 332.6
+     "ms": 349.2
     },
     {
      "id": "finance_12m",
@@ -182,7 +182,7 @@
      "group": null,
      "value": 2096.0,
      "error": null,
-     "ms": 13.8
+     "ms": 13.4
     },
     {
      "id": "enabled_web_users",
@@ -190,7 +190,7 @@
      "group": null,
      "value": 2273.0,
      "error": null,
-     "ms": 0.5
+     "ms": 0.6
     },
     {
      "id": "all_crm",
@@ -232,7 +232,7 @@
      "group": null,
      "value": 80.12,
      "error": null,
-     "ms": 3.4
+     "ms": 2.1
     },
     {
      "id": "bf_discounts",
@@ -240,7 +240,7 @@
      "group": null,
      "value": 4728.3,
      "error": null,
-     "ms": 0.6
+     "ms": 0.4
     }
    ],
    "agent": null
@@ -278,7 +278,7 @@
      "group": null,
      "value": 2500.0,
      "error": null,
-     "ms": 0.4
+     "ms": 1.2
     },
     {
      "id": "pending_orders",
@@ -294,7 +294,7 @@
      "group": null,
      "value": 2920750.0,
      "error": null,
-     "ms": 1.7
+     "ms": 3.4
     }
    ],
    "agent": null
@@ -329,7 +329,7 @@
      "group": null,
      "value": 5710081.96,
      "error": null,
-     "ms": 2.7
+     "ms": 2.6
     },
     {
      "id": "store_sales_identified",
@@ -337,7 +337,7 @@
      "group": null,
      "value": 4973265.77,
      "error": null,
-     "ms": 4.1
+     "ms": 3.9
     },
     {
      "id": "anonymous_share",
@@ -345,7 +345,7 @@
      "group": "secondary",
      "value": 12.9,
      "error": null,
-     "ms": 2.8
+     "ms": 2.6
     },
     {
      "id": "draft_invoices_nov",
@@ -408,7 +408,7 @@
      "group": null,
      "value": 1286158.0,
      "error": null,
-     "ms": 2.0
+     "ms": 1.9
     },
     {
      "id": "stock_before_rename",
@@ -416,7 +416,7 @@
      "group": null,
      "value": 2920750.0,
      "error": null,
-     "ms": 1.4
+     "ms": 1.5
     },
     {
      "id": "stock_after_rename",
@@ -424,7 +424,7 @@
      "group": null,
      "value": null,
      "error": "column \"reserved_units\" does not exist",
-     "ms": 0.3
+     "ms": 0.4
     },
     {
      "id": "support_nov",
@@ -440,7 +440,7 @@
      "group": null,
      "value": 2096.0,
      "error": null,
-     "ms": 11.6
+     "ms": 11.5
     },
     {
      "id": "active_finance_6m",
@@ -448,7 +448,7 @@
      "group": null,
      "value": 1873.0,
      "error": null,
-     "ms": 8.9
+     "ms": 9.1
     }
    ],
    "agent": null
@@ -504,6 +504,12 @@
       "finance.item_costs"
      ]
     }
+   },
+   {
+    "version": "1.4.0",
+    "date": "2026-12-19",
+    "owner": "Marketing, Atención al cliente",
+    "change": "Mejora de enriquecimiento sin cambio de esquema ni de definiciones: tras revisar preguntas reales al agente, Marketing documenta los canjes de promociones (no son gasto) y Atención al cliente añade la métrica de casos abiertos."
    }
   ],
   "concepts": [
@@ -590,6 +596,12 @@
     "name": "Campaign",
     "description": "Redemptions are attribution signals. Advertising spend, clicks and impressions are absent; ROAS and CTR cannot be calculated.",
     "since": "1.0.0"
+   },
+   {
+    "source": "marketing.campaign_redemptions",
+    "name": "Promotion Redemption",
+    "description": "A discount granted to a customer. channel ONLINE: transaction_ref = ecommerce.orders.order_id; channel STORE: transaction_ref = pos.tickets.ticket_id. discount_amount is a price reduction, not marketing spend: never use it as campaign cost or as the ROAS denominator.",
+    "since": "1.4.0"
    },
    {
     "source": "ecommerce.products",
@@ -759,6 +771,18 @@
     "ossie": {
      "query_dataset": true,
      "aggregate": "COUNT(DISTINCT customer_id)"
+    }
+   },
+   {
+    "id": "open_support_cases",
+    "source": "crm.support_cases",
+    "name": "Open Support Cases",
+    "description": "Support cases still OPEN, one row per case with the canonical CRM customer_id and opened_at. Count rows; group by customer_id to find customers with pending issues.",
+    "sql": "SELECT customer_id, opened_at, 1 AS value FROM crm.support_cases WHERE status='OPEN'",
+    "since": "1.4.0",
+    "ossie": {
+     "query_dataset": true,
+     "aggregate": "COUNT(*)"
     }
    }
   ],

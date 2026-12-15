@@ -38,6 +38,12 @@
           "finance.item_costs"
         ]
       }
+    },
+    {
+      "version": "1.4.0",
+      "date": "2026-12-19",
+      "owner": "Marketing, Atención al cliente",
+      "change": "Mejora de enriquecimiento sin cambio de esquema ni de definiciones: tras revisar preguntas reales al agente, Marketing documenta los canjes de promociones (no son gasto) y Atención al cliente añade la métrica de casos abiertos."
     }
   ],
   "concepts": [
@@ -124,6 +130,12 @@
       "name": "Campaign",
       "description": "Redemptions are attribution signals. Advertising spend, clicks and impressions are absent; ROAS and CTR cannot be calculated.",
       "since": "1.0.0"
+    },
+    {
+      "source": "marketing.campaign_redemptions",
+      "name": "Promotion Redemption",
+      "description": "A discount granted to a customer. channel ONLINE: transaction_ref = ecommerce.orders.order_id; channel STORE: transaction_ref = pos.tickets.ticket_id. discount_amount is a price reduction, not marketing spend: never use it as campaign cost or as the ROAS denominator.",
+      "since": "1.4.0"
     },
     {
       "source": "ecommerce.products",
@@ -293,6 +305,18 @@
       "ossie": {
         "query_dataset": true,
         "aggregate": "COUNT(DISTINCT customer_id)"
+      }
+    },
+    {
+      "id": "open_support_cases",
+      "source": "crm.support_cases",
+      "name": "Open Support Cases",
+      "description": "Support cases still OPEN, one row per case with the canonical CRM customer_id and opened_at. Count rows; group by customer_id to find customers with pending issues.",
+      "sql": "SELECT customer_id, opened_at, 1 AS value FROM crm.support_cases WHERE status='OPEN'",
+      "since": "1.4.0",
+      "ossie": {
+        "query_dataset": true,
+        "aggregate": "COUNT(*)"
       }
     }
   ],

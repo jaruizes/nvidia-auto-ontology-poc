@@ -196,7 +196,7 @@ sequenceDiagram
   GIT->>SS: knowledge-apply de la nueva versión
 ```
 
-La parte automática (pasos 1 a 3 y 10) es la que NVIDIA resuelve. Todo lo demás es trabajo humano que la herramienta facilita pero no sustituye. El caso 7 recorre este flujo completo.
+El recorrido completo, con comandos y dónde se guarda cada cosa, está en [Ciclo de vida de principio a fin](lifecycle.md). La parte automática (pasos 1 a 3 y 10) es la que NVIDIA resuelve. Todo lo demás es trabajo humano que la herramienta facilita pero no sustituye. El caso 7 recorre este flujo completo.
 
 ### 3.2 Cómo se responde una pregunta
 

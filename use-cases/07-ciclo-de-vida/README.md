@@ -4,7 +4,7 @@
 
 ## Contexto
 
-Una ontología no se construye una vez. NovaRetail cambia como cualquier empresa: aparece un sistema nuevo, alguien renombra una columna, Finanzas redefine una métrica, se retira una tabla legacy. Este caso recorre esos cambios en cinco fases y, en cada una, separa **qué hace NVIDIA solo**, **qué requiere a una persona** y **qué se rompe si nadie actúa**.
+Una ontología no se construye una vez. NovaRetail cambia como cualquier empresa: aparece un sistema nuevo, alguien renombra una columna, Finanzas redefine una métrica, se retira una tabla legacy. Este caso recorre esos cambios en seis fases y, en cada una, separa **qué hace NVIDIA solo**, **qué requiere a una persona** y **qué se rompe si nadie actúa**.
 
 El conocimiento curado vive en Git, en [`knowledge/curated/novaretail.json`](../../knowledge/curated/novaretail.json). Cada elemento declara su ciclo de vida:
 
@@ -26,6 +26,8 @@ stateDiagram-v2
   Retirado --> [*]
 ```
 
+El recorrido completo, desde NVIDIA vacío, está en [Ciclo de vida de principio a fin](../../docs/lifecycle.md).
+
 ## Las fases
 
 | Fase | Versión | Qué cambia | NVIDIA solo | Persona | Si nadie actúa |
@@ -35,6 +37,7 @@ stateDiagram-v2
 | 2. Cambio de esquema | 1.1.0 | Nueva tabla `crm.support_cases`; `stock_levels.reserved` → `reserved_units` | Detecta la tabla nueva al recompilar | Curar el término nuevo; corregir la métrica rota | La métrica de stock deja de validar; el dashboard también se rompe |
 | 3. Cambio de negocio | 1.2.0 | Finanzas pasa "cliente activo" de 12 a 6 meses | Nada: el esquema no cambia | Nueva métrica, deprecar la anterior | El agente sigue usando 12 meses, con la etiqueta de certificada |
 | 4. Retirada | 1.3.0 | Se retira `finance.item_costs`; se borra la métrica deprecada | Deja de ver la tabla al recompilar | Quitar relaciones y referencias; borrar lo deprecado | Términos huérfanos que apuntan a una tabla que no existe |
+| 5. Mejora de enriquecimiento | 1.4.0 | Marketing documenta los canjes de promociones; Atención al cliente añade "casos abiertos" | Nada | Escribir y certificar tras revisar preguntas reales | El agente sigue confundiendo descuentos con gasto |
 
 La fase 3 es la más importante para negocio: **un cambio de definición no deja rastro en el esquema**, así que ninguna herramienta automática puede detectarlo. Solo un proceso de gobierno lo hace.
 

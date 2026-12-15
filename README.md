@@ -30,6 +30,7 @@ Las cifras salen de `make case-evidence` y `make ossie-roundtrip` sobre el seed 
 | Documento | Para qué |
 |---|---|
 | [Arquitectura cognitiva](docs/architecture.md) | Vistas lógica, física y dinámica con NVIDIA Auto-Ontology |
+| [Ciclo de vida de principio a fin](docs/lifecycle.md) | De las tablas al borrador, la curación, la publicación y el mantenimiento, con comandos |
 | [Cuándo usar una ontología](docs/when-to-use.md) | El razonamiento, las alternativas y la lista de comprobación |
 | [Glosario](docs/glossary.md) | Catálogo, capa semántica, knowledge graph, ontología… |
 | [Casos de uso](use-cases/README.md) | Índice y cómo leer los resultados |

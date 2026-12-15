@@ -34,7 +34,7 @@ class ContractTest(unittest.TestCase):
 
     def test_lifecycle_states(self):
         m = next(x for x in self.contract["metrics"] if x["id"] == "active_customers_finance_12m")
-        self.assertEqual([state(m, v) for v in self.versions], ["active", "active", "deprecated", "retired"])
+        self.assertEqual([state(m, v) for v in self.versions], ["active", "active", "deprecated", "retired", "retired"])
         new = next(x for x in self.contract["metrics"] if x["id"] == "active_customers_finance_6m")
         self.assertEqual(state(new, "1.1.0"), "absent")
 

@@ -20,7 +20,7 @@ test: deps ## Tests sin Docker ni NVIDIA
 	$(PY) -m unittest discover -s tests
 
 # --- Entorno ---------------------------------------------------------------
-.PHONY: lab-start lab-stop lab-status lab-sql lab-semantic-sql lab-logs lab-refresh lab-compile lab-ask lab-coverage lab-export mcp-start data-seed data-validate
+.PHONY: lab-wipe lab-start lab-stop lab-status lab-sql lab-semantic-sql lab-logs lab-refresh lab-compile lab-ask lab-coverage lab-export mcp-start data-seed data-validate
 lab-start: ## Arranca NovaRetail + NVIDIA (siembra datos solo si la base está vacía)
 	sh scripts/lab.sh start
 lab-stop: ## Para contenedores sin borrar volúmenes
@@ -33,6 +33,8 @@ lab-semantic-sql: ## psql sobre el almacén semántico de NVIDIA (solo inspecci�
 	sh scripts/lab.sh semantic-sql
 lab-logs:
 	sh scripts/ontology.sh logs
+lab-wipe: ## Empieza de cero: borra datos, ontología de NVIDIA y publicaciones (make lab-wipe CONFIRM=si)
+	CONFIRM=$(CONFIRM) sh scripts/lab.sh wipe
 lab-refresh: ## Reinicia la ingesta para que NVIDIA vea cambios de esquema
 	sh scripts/lab.sh refresh
 lab-compile: deps ## Lanza la compilación semántica y espera a que termine

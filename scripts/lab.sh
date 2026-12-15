@@ -27,9 +27,13 @@ case "${1:-}" in
   echo "Use make lab-status and make lab-compile; startup does not overwrite existing enrichment."
   ;;
  stop) sh scripts/ontology.sh stop; docker compose down ;;
+ wipe)
+  [ "${CONFIRM:-}" = "si" ] || { echo "Borra la base de NovaRetail, la ontología de NVIDIA y el registro de publicación. Repite con CONFIRM=si" >&2; exit 1; }
+  sh scripts/ontology.sh wipe; docker compose down -v; rm -rf lab/registry
+  echo "Todo borrado. make lab-start vuelve a sembrar NovaRetail y arranca NVIDIA vacío." ;;
  status) docker compose ps -a; sh scripts/ontology.sh status ;;
  sql) docker compose exec postgres psql -U novaretail -d novaretail ;;
  semantic-sql) sh scripts/ontology.sh sql ;;
  refresh) sh scripts/ontology.sh restart-ingestion ;;
- *) echo "Usage: $0 start|stop|status|sql|semantic-sql|refresh" >&2; exit 2 ;;
+ *) echo "Usage: $0 start|stop|wipe|status|sql|semantic-sql|refresh" >&2; exit 2 ;;
 esac
