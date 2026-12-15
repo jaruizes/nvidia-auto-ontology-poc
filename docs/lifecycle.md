@@ -66,7 +66,7 @@ Cada elemento lleva la versión en la que nace (`since`):
 | `concepts` | Significado de una tabla, puentes entre sistemas, trampas (IVA, estados) | Descripción del término |
 | `attributes` | Significado de una columna concreta | Atributo de columna, con nombre y descripción |
 | `metrics` | La definición oficial y su SQL | *SQL Attribute* "NovaRetail: …" |
-| `relationships` | Puentes que no son FK | Documentados en descripciones y SQL (v1.4.0 no crea aristas por API) |
+| `relationships` | Puentes que no son FK | FK semántica hacia el atributo de la columna clave (`make knowledge-bridges-apply`): arista en el grafo y join para el agente |
 | `versions` | Qué cambia en cada versión, quién y cuándo | Etiquetas y nombres de lo deprecado |
 
 ```sh
@@ -79,6 +79,8 @@ make knowledge-plan VERSION=1.0.0         # qué se va a escribir en NVIDIA; no 
 make knowledge-apply VERSION=1.0.0        # escribe en NVIDIA, sin certificar: para probar
 make case-ask CASE=1                      # ¿responde mejor el agente?
 make knowledge-certify VERSION=1.0.0      # tras revisar: escribe y marca como certificado
+make knowledge-bridges VERSION=1.0.0      # plan de los puentes entre sistemas; no escribe
+make knowledge-bridges-apply VERSION=1.0.0  # los importa como FK semánticas: las islas se unen
 make lifecycle-snapshot LABEL=1-certified
 make lifecycle-diff A=0-draft B=1-certified
 ```
@@ -90,6 +92,7 @@ make lifecycle-diff A=0-draft B=1-certified
 **En la UI:**
 - Descripciones certificadas en los términos.
 - SQL Attributes "NovaRetail: Net Revenue", "NovaRetail: Available Stock"…
+- Tras `knowledge-bridges-apply`, aristas nuevas en *Exploration*: tiendas, web y finanzas conectadas con el cliente del CRM y con el inventario por SKU.
 - "Total Line Cost" en `cost_amount`.
 
 ## 4. Publicar
@@ -146,7 +149,7 @@ Cómo se depreca y retira algo:
 
 ## Lo que falta o depende de NVIDIA
 
-- **Sin aristas nativas.** v1.4.0 no permite crear relaciones por API. Los puentes curados viven en descripciones y en SQL, así que el grafo de la UI no los dibuja.
+- **Relaciones por importación de modelo.** v1.4.0 no tiene un endpoint para crear una relación suelta. Los puentes se cargan exportando el modelo, añadiendo las FK semánticas e importándolo sin reemplazar (solo añade). Para deshacerlo se reimporta la copia de antes con reemplazo. Al retirar un puente, la importación no lo borra: desaparece cuando se retira la tabla.
 - **Sin estado "deprecado" nativo.** Se modela con nombre, descripción, certificación y etiqueta.
 - **Lo editado en la UI no vuelve a Git.** Se detecta como deriva, pero no se convierte en un PR.
 - **Negocio no edita JSON.** El contrato es el formato en el que se guarda, no la herramienta de trabajo. La herramienta podría ser un asistente de IA que proponga el PR con evidencia, o el glosario que ya use la empresa.

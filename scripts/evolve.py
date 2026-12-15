@@ -188,6 +188,15 @@ def sync_nvidia(version, use_nvidia):
     out = ROOT / "lab/knowledge" / f"{time.strftime('%Y%m%d-%H%M%S')}-v{version}"
     res = apply(c, version, certify=True, execute=True, directory=out)
     step("NVIDIA: curación aplicada y certificada", "ok", f"{res['applied']} operaciones; copia antes/después en {out.relative_to(ROOT)}")
+    try:
+        from bridges import run as load_bridges
+        res = load_bridges(c, version, True, ROOT / "lab/knowledge" / f"{time.strftime('%Y%m%d-%H%M%S')}-bridges-v{version}")
+        added = [b for b in res["bridges"] if b["action"] == "add"]
+        failed = [b for b in res["bridges"] if b["action"] == "error"]
+        step("NVIDIA: puentes entre sistemas", "warn" if failed else "ok",
+             f"{len(added)} FK semánticas nuevas" + (f"; sin cargar: {'; '.join(b['bridge'] + ' (' + b['why'] + ')' for b in failed)}" if failed else ""))
+    except Exception as e:  # noqa: BLE001 - los puentes no bloquean la publicación
+        step("NVIDIA: puentes entre sistemas", "warn", f"no se pudieron cargar: {e}")
 
 
 def export_ossie(version):

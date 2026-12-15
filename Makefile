@@ -63,13 +63,19 @@ case-ask: deps ## Evidencia + preguntas al agente NVIDIA: make case-ask CASE=1 [
 	$(PY) scripts/case.py ask $(CASE) $(if $(REPEAT),--repeat $(REPEAT))
 
 # --- Conocimiento curado y ciclo de vida (caso 7) ---------------------------------
-.PHONY: knowledge-plan knowledge-apply knowledge-certify lifecycle-snapshot lifecycle-diff lifecycle-drift lifecycle-migrate lifecycle-rollback
+.PHONY: knowledge-plan knowledge-apply knowledge-certify knowledge-bridges knowledge-bridges-apply knowledge-bridges-undo lifecycle-snapshot lifecycle-diff lifecycle-drift lifecycle-migrate lifecycle-rollback
 knowledge-plan: deps ## Qué cambiaría en NVIDIA: make knowledge-plan VERSION=1.0.0
 	$(PY) knowledge/cli.py $(if $(VERSION),--version $(VERSION))
 knowledge-apply: deps ## Aplica una versión del contrato, sin certificar
 	$(PY) knowledge/cli.py --apply $(if $(VERSION),--version $(VERSION))
 knowledge-certify: deps ## Aplica y certifica (decisión humana tras revisar)
 	$(PY) knowledge/cli.py --apply --certify $(if $(VERSION),--version $(VERSION))
+knowledge-bridges: deps ## Plan de los puentes curados como FK semánticas (no escribe)
+	$(PY) knowledge/bridges.py $(if $(VERSION),--version $(VERSION))
+knowledge-bridges-apply: deps ## Importa los puentes en NVIDIA (con copia de antes)
+	$(PY) knowledge/bridges.py --apply $(if $(VERSION),--version $(VERSION))
+knowledge-bridges-undo: deps ## Restaura el modelo de antes: make knowledge-bridges-undo DIR=lab/knowledge/...-bridges-v1.0.0
+	$(PY) knowledge/bridges.py --undo $(DIR)
 lifecycle-snapshot: deps ## make lifecycle-snapshot LABEL=t0-draft
 	$(PY) scripts/lifecycle.py snapshot $(LABEL)
 lifecycle-diff: deps ## make lifecycle-diff A=t0-draft B=t1-certified

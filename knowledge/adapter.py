@@ -181,7 +181,7 @@ def apply(client, version, certify=False, execute=False, directory=None, contrac
     summary = [{"op": o[0], "target": o[1], "why": o[3]} for o in ops]
     if not execute:
         return {"version": version, "certify": certify, "operations": summary,
-                "relationships": "Se documentan en descripciones y SQL puente; v1.4.0 no expone edición de aristas nativas"}
+                "relationships": "Se cargan como FK semánticas con knowledge/bridges.py (make knowledge-bridges)"}
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=False, mode=0o700)
 
@@ -209,6 +209,6 @@ def apply(client, version, certify=False, execute=False, directory=None, contrac
         (directory / "journal.json").write_text(json.dumps(journal, indent=2, ensure_ascii=False))
     export("after.zip")
     result = {"version": version, "certified": certify, "applied": len(journal),
-              "contract_sha256": hashlib.sha256(Path(contract_path).read_bytes()).hexdigest(), "native_edges_created": 0}
+              "contract_sha256": hashlib.sha256(Path(contract_path).read_bytes()).hexdigest()}
     (directory / "manifest.json").write_text(json.dumps(result, indent=2))
     return result
