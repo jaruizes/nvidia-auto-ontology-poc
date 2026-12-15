@@ -130,7 +130,8 @@ def run_steps(resolve):
                 entry.update(ok=False, error=str(e).splitlines()[0], ms=round((time.perf_counter() - start) * 1000))
                 steps.append(entry)
                 return {"ok": False, "steps": steps, "failed_at": s["id"]}
-            entry.update(ok=True, ms=round((time.perf_counter() - start) * 1000), rows=len(rows))
+            entry.update(ok=True, ms=round((time.perf_counter() - start) * 1000), rows=len(rows),
+                         preview=[[str(v) for v in r] for r in rows[:5]])
             steps.append(entry)
             values[s["id"]] = rows[0][0] if s["compute"] == "count" else {k: v for k, v in rows}
             if s.get("top"):

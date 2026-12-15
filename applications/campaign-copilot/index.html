@@ -116,11 +116,16 @@ function column(el, title, sub, r) {
     const s = r.steps.find(x => !x.ok);
     h += `<div class="banner ko"><b>La operación ha fallado</b> en el paso «${esc(s.question)}». Hay que cambiar el código de la aplicación, probarlo y desplegarlo.</div>`;
   }
-  h += `<div class="steps">` + r.steps.map(s => `<div class="step ${s.ok ? "" : "ko"}">
-      <div class="q"><span>${esc(s.question)}</span><span class="muted">${s.ok ? s.ms + " ms" : ""}</span></div>
-      <div class="m">${s.metric ? `Término: <span class="pill term">${esc(s.metric)}</span>` : "SQL escrito en la aplicación"}</div>
+  h += `<div class="m" style="margin:16px 0 -6px">Cómo se ha calculado: estos pasos ya se han ejecutado. Se repiten al pulsar «Ejecutar la operación» y cada vez que se publica una versión nueva de la ontología.</div>`;
+  h += `<div class="steps">` + r.steps.map((s, i) => `<div class="step ${s.ok ? "" : "ko"}">
+      <div class="q"><span><b>Paso ${i + 1}.</b> ${esc(s.question)}</span><span class="muted">${s.ok ? `${s.ms} ms · ${s.rows} fila${s.rows === 1 ? "" : "s"}` : "falla"}</span></div>
+      <div class="m">${s.metric ? `Pide a la ontología: <span class="pill term">${esc(s.metric)}</span>` : "Consulta escrita a mano en el código de la app"}</div>
       ${s.ok ? "" : `<div class="e">${esc(s.error)}</div>`}
-      <details><summary>${s.metric ? "SQL resuelto desde la ontología" : "SQL fijo"}</summary><pre>${esc(s.sql)}</pre></details>
+      <details><summary>Ver lo que se ha ejecutado${s.ok ? " y el resultado" : ""}</summary>
+        ${s.metric_sql ? `<div class="m" style="margin-top:6px">SQL de la métrica, tal como lo define la ontología en vigor:</div><pre>${esc(s.metric_sql)}</pre><div class="m" style="margin-top:6px">Consulta que compone la app sobre esa métrica (solo usa sus columnas de salida):</div>` : ""}
+        <pre>${esc(s.sql)}</pre>
+        ${s.preview && s.preview.length ? `<div class="m" style="margin-top:6px">Primeras filas del resultado:</div><pre>${s.preview.map(row => row.join("  ·  ")).join("\n")}</pre>` : ""}
+      </details>
     </div>`).join("") + `</div>`;
   el.innerHTML = h;
 }
