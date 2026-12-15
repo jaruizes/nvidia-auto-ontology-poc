@@ -83,6 +83,18 @@ pre{font:11.5px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;background:#f3f
 .thinking .t{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--muted);font-weight:400}
 .answer h4{margin:14px 0 4px;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
 .answer .scroll{max-height:360px;overflow:auto}
+.why{margin-top:16px;border:1px solid var(--line);border-radius:10px;padding:12px 16px;background:#fafbfc}
+.why h5{margin:12px 0 6px;font-size:13px}
+.why h5:first-of-type{margin-top:6px}
+.why ol{margin:0;padding-left:20px;font-size:13.5px}
+.why .chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:4px 10px;font-size:13px}
+.chip small{color:var(--muted);font-family:ui-monospace,Menlo,monospace;font-size:11.5px;margin-left:4px}
+.chip.none{border-color:#ecd29b;background:var(--part-bg)}
+.rel{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.rel:last-child{border-bottom:0}
+.rel code{font-size:11.5px}
+.why .foot{color:var(--muted);font-size:12px;margin-top:10px}
 @media(max-width:900px){.cols,.q .two{grid-template-columns:1fr}.ver .body{width:300px}}
 </style>
 </head>
@@ -256,6 +268,30 @@ async function poll() {
 }
 
 $("#run").onclick = run;
+const JOIN = {
+  curated: '<span class="pill ok">Relación de la ontología</span>',
+  physical: '<span class="pill term">FK de la base de datos</span>',
+  inferred: '<span class="pill part">Deducida por el agente · revisar</span>',
+};
+function why(x) {
+  let h = `<div class="why"><h4 style="margin-top:4px">Cómo ha usado la ontología</h4>`;
+  if (x.steps.length) h += `<h5>Qué ha buscado el agente</h5><ol>${x.steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol>`;
+  h += `<h5>Conceptos de negocio que intervienen</h5>`;
+  h += x.concepts.length ? `<div class="chips">${x.concepts.map(c => c.concept
+      ? `<span class="chip"><b>${esc(c.concept)}</b><small>${esc(c.table)}</small></span>`
+      : `<span class="chip none">Sin concepto en la ontología<small>${esc(c.table)}</small></span>`).join("")}</div>`
+    : `<div class="muted">${esc(x.error || "Ninguno.")}</div>`;
+  if (x.joins.length) {
+    const side = (concept, col) => concept ? `<b>${esc(concept)}</b>` : `<code>${esc(col.split(".").slice(0, 2).join("."))}</code>`;
+    h += `<h5>Relaciones que ha seguido para unirlos</h5>` + x.joins.map(j => `<div class="rel">
+      <span>${side(j.from_concept, j.from)} → ${side(j.to_concept, j.to)}<br><code>${esc(j.from)} = ${esc(j.to)}</code></span>${JOIN[j.kind] || ""}</div>`).join("");
+  }
+  h += `<h5>Métricas certificadas</h5>` + (x.metrics.length
+    ? `<div class="chips">${x.metrics.map(m => `<span class="chip"><b>${esc(m.name)}</b> · ${esc(m.label)}</span>`).join("")}</div>`
+    : `<div class="muted" style="font-size:13.5px">No ha consultado ninguna métrica certificada: ha construido el cálculo sobre las tablas.</div>`);
+  h += `<div class="foot">Los pasos y las métricas los devuelve NVIDIA. Los conceptos y las relaciones se obtienen analizando el SQL contra la ontología publicada (v${esc(x.version)}).</div></div>`;
+  return h;
+}
 let asking = false;
 async function ask() {
   if (asking) return;
@@ -278,6 +314,7 @@ async function ask() {
     } else if (x) {
       h += `<h4>Resultado</h4><div class="banner ko" style="margin-bottom:0">No se ha podido ejecutar: <span class="e">${esc(x.error)}</span></div>`;
     }
+    if (d.explain) h += why(d.explain);
     $("#answer").innerHTML = h;
   } catch (e) {
     $("#answer").innerHTML = `<div class="banner ko" style="margin:12px 0 0">${esc(e.message)}</div>`;

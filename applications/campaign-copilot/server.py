@@ -297,7 +297,20 @@ def ask(q: Question):
         raise HTTPException(503, "El agente necesita NVIDIA Auto-Ontology arrancado (make lab-start).") from None
     answer = c.ask(q.question)
     sql = answer.get("sql_code")
-    return {"response": answer.get("response"), "sql": sql, "result": run_agent_sql(sql) if sql else None}
+    return {"response": answer.get("response"), "sql": sql, "result": run_agent_sql(sql) if sql else None,
+            "explain": explain_answer(sql, answer)}
+
+
+def explain_answer(sql, answer):
+    """Cómo se apoya la consulta del agente en la ontología publicada (ver knowledge/explain.py)."""
+    import explain
+    published = registry.latest() or {}
+    try:
+        with connect() as conn, conn.cursor() as cur:
+            fks = explain.physical_fks(cur)
+    except Exception:  # noqa: BLE001 - sin FK físicas, la explicación sigue valiendo
+        fks = []
+    return explain.explain(sql or "", published, fks, answer)
 
 
 AGENT_MAX_ROWS = 200
