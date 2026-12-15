@@ -34,7 +34,8 @@ Este es el caso donde una ontología aporta más frente a una capa semántica de
 ## Qué no resuelve
 
 - No crea el dato de identidad. Si el CRM no tuviera la tabla puente, no habría nada que modelar (ver caso 6).
-- v1.4.0 no tiene un endpoint para crear una relación suelta, pero sí importa modelos completos. `make knowledge-bridges-apply` carga los puentes de identidad como FK semánticas: unen las islas del grafo y el agente las usa para decidir los joins. Sin ese paso, los puentes solo viven en descripciones y en el SQL de las métricas.
+- v1.4.0 no tiene un endpoint para crear una relación suelta, pero sí importa modelos completos. `make knowledge-bridges-apply` carga los puentes de identidad como FK semánticas: unen las islas del grafo y el agente las usa para decidir los joins. Sin ese paso, los puentes solo viven en descripciones y en el SQL de las métricas. Probado en NVIDIA: tras cargarlos, tiendas, web, finanzas e inventario quedan conectados en el grafo.
+- Marketing sigue suelto, y es correcto: `campaign_redemptions.transaction_ref` apunta a un pedido web o a un ticket de tienda según `channel`. Esa referencia polimórfica no cabe en una FK; una FK hacia una sola tabla haría que el agente uniera mal la mitad de los canjes. La regla vive en la descripción del concepto (contrato 1.4.0). No todo el conocimiento es una relación.
 
 ## Cómo reproducirlo
 
