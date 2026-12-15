@@ -17,13 +17,24 @@ tools() {
   (cd "$tools/nvidia" && uv sync -q) && (cd "$tools/snowflake" && uv sync -q) && (cd "$tools/ossie" && uv sync -q 2>/dev/null || true)
 }
 
+# Descarga los conversores la primera vez (o si cambia el pin) para que publish y roundtrip funcionen solos.
+ensure_tools() {
+  command -v uv >/dev/null 2>&1 || { echo "Hace falta uv (https://docs.astral.sh/uv/) para los conversores de Ossie" >&2; exit 1; }
+  if [ ! -d "$tools/ossie" ] || [ "$(git -C "$tools" rev-parse --short=7 HEAD 2>/dev/null)" != "$pin" ]; then
+    echo "Descargando los conversores oficiales de Ossie ($pin)..."
+    tools
+  fi
+}
+
 publish() {
+  ensure_tools
   mkdir -p "$out"
   "$py" knowledge/to_ossie.py ${VERSION:+--version "$VERSION"} -o "$out/novaretail.yaml"
   (cd "$tools/ossie" && uv run -q validation/validate.py "$out/novaretail.yaml")
 }
 
 roundtrip() {
+  ensure_tools
   # Snowflake Cortex Analyst: ida y vuelta completa.
   (cd "$tools/snowflake" && uv run -q ossie-snowflake ossie-to-snowflake -i "$out/novaretail.yaml" -o "$out/snowflake.cortex.yaml" \
     && uv run -q ossie-snowflake snowflake-to-ossie -i "$out/snowflake.cortex.yaml" -o "$out/roundtrip.snowflake.yaml") 2>"$out/snowflake.warnings.txt"
