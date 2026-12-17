@@ -7,3 +7,10 @@ __pycache__/
 /lab/exports/
 
 /lab/knowledge/
+
+/.venv/
+/use-cases/*/results/
+/lab/lifecycle/
+/build/
+/.tools/
+/lab/registry/

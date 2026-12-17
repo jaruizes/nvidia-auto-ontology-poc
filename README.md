@@ -1,93 +1,91 @@
-# NVIDIA Auto-Ontology PoC — NovaRetail
+# Ontologías en la empresa: cuándo sí y cuándo no
 
-A synthetic retail company for studying enterprise knowledge, NVIDIA Auto-Ontology and Apache Ossie. Two complementary environments share the same source schema and seed implementation, but **not** the same live data or semantic stores.
+PoC basada en [NVIDIA Auto-Ontology](https://github.com/NVIDIA/auto-ontology) v1.4.0 sobre **NovaRetail**, una empresa de retail sintética con seis sistemas (CRM, e-commerce, tiendas, finanzas, inventario y marketing) y los problemas habituales: identificadores distintos por sistema, importes con y sin IVA, definiciones en conflicto y datos que faltan.
 
-| | Business Lab | Experiment Lab |
-|---|---|---|
-| Purpose | Persistent operational and analytical demo | Reproducible model comparisons |
-| Start | make lab-start | make experiment / experiment-paired-matrix |
-| Operational SQL | localhost:5434 | private Docker network |
-| NVIDIA UI | localhost:3000 | localhost:13000 |
-| Semantic PostgreSQL | localhost:5436 | private Docker network |
-| Lifecycle | stays running until stopped | cleaned up after successful run |
-| Data | seed once, then evolve | isolated deterministic seed |
+No es un benchmark ni un "hello world". Son ocho casos de uso que responden a tres preguntas:
 
-## Quick start: Business Lab
+1. **¿Para qué y por qué** hace falta una ontología?
+2. **¿Qué problemas resuelve y cuáles no?**
+3. **¿Cuál es su ciclo de vida?** Cómo se crea, se cura, se actualiza y se depreca.
 
-Requires Git, Make, Docker Compose >=2.24.4 and NVIDIA developer API key.
+## La respuesta corta
 
-```sh
-make setup
-# Edit .env and infrastructure/auto-ontology.env.
-# Match CONNECTION_STRINGS password to READER_PASSWORD (URL encode).
-make lab-start
-make lab-status
-make lab-compile
-```
+Una ontología no calcula ni sustituye al SQL. Hace explícito **qué significan los datos**, cómo se conectan y qué definición es la oficial, para que un agente no tenga que adivinarlo. Aporta cuando las preguntas son abiertas y los datos están repartidos en sistemas con definiciones que chocan. No aporta cuando la pregunta y la fórmula se conocen de antemano, ni cuando el problema es que faltan datos. Y solo funciona si alguien la gobierna.
 
-Open http://localhost:3000 and log in using the admin credentials in infrastructure/auto-ontology.env. The lab seeds only an empty source database; it refuses a partial/unexpected schema and preserves existing data. The original source project and NVIDIA project are reused. Existing configuration and volumes remain intact.
+| # | Caso | ¿Ontología? | Evidencia |
+|---|---|---|---|
+| 1 | [¿Cuánto vendimos en noviembre?](use-cases/01-ingresos-netos/README.md) | ✅ Sí, curada | Cinco cifras válidas para "ventas", de 1,29 M a 1,82 M |
+| 2 | [Cliente 360 entre sistemas](use-cases/02-cliente-360/README.md) | ✅ Sí | Sin el puente de identidades, el resultado es 0 o un 60 % menos |
+| 3 | [¿Cuántos clientes activos?](use-cases/03-cliente-activo/README.md) | ✅ Sí, para hacer visible la ambigüedad | Marketing 1.807, Finanzas 2.096 |
+| 4 | [Preguntas sin datos](use-cases/04-preguntas-sin-datos/README.md) | ✅ Sí, si declara lo que falta | Un ROAS de 80x inventado con descuentos |
+| 5 | [KPIs fijos y operaciones](use-cases/05-kpis-fijos/README.md) | ❌ No | SQL en milisegundos; el agente tarda decenas de segundos por respuesta, según NVIDIA |
+| 6 | [Datos incompletos](use-cases/06-calidad-de-datos/README.md) | ❌ No lo arregla | 12,9 % de ventas en tienda sin cliente |
+| 7 | [Ciclo de vida](use-cases/07-ciclo-de-vida/README.md) | ⚠️ Solo con gobierno | Cambio de esquema, de definición y retirada |
+| 8 | [Una definición, varias plataformas](use-cases/08-ossie-multiplataforma/README.md) | ⚠️ Ossie comparte el contenido, no el gobierno | Por Snowflake llegan las 10 métricas pero reescritas; por NVIDIA se pierden 9 de 10 |
 
-### SQL vs natural language on the same live data
+Las cifras salen de `make case-evidence` y `make ossie-roundtrip` sobre el seed determinista. Las respuestas del agente se obtienen con `make case-ask` y dependen de cada ejecución.
 
-```sh
-make lab-sql
-# In psql: SELECT count(*) FROM ecommerce.products;
-# In another terminal:
-make lab-ask QUESTION="How many products are registered in the ecommerce system?"
-```
+## Documentación
 
-Use DataGrip with localhost:5434, database novaretail, user ontology_reader and READER_PASSWORD from .env for read-only inspection. The owner novaretail uses POSTGRES_PASSWORD. NVIDIA reads the same live database through novaretail-db:5432. The CLI returns the answer, generated SQL and result rows, not a second fabricated calculation. You can run the exact SQL in DataGrip and compare to an independently written business query.
-
-See [Business Lab guide](docs/business-lab.md) for all commands, diagram, credentials, lifecycle and future operational applications. See [deployment guide](docs/deployment.md) for pinned upstream and networking.
-
-## Experiment Lab
-
-```sh
-export NVIDIA_API_KEY="nvapi-..."
-make experiment-test
-make experiment
-# Optional: make experiment-paired-matrix
-make knowledge-evaluate
-make experiment-dashboard
-open experiments/runs/dashboard.html
-```
-
-Independent mm-* projects do not modify Business Lab. The paired matrix is experimental and needs runtime validation. See [experiment guide](docs/multi-model.md), [PoC explained](docs/poc-explained.md) and [ontology vs deterministic SQL](docs/ontology-vs-deterministic.md).
-
-## Domains and dataset
-
-| Schema | Tables |
+| Documento | Para qué |
 |---|---|
-| crm | customers, customer_identities, loyalty_members |
-| ecommerce | users, products, orders, order_items, payments, refunds |
-| pos | shops, articles, tickets, ticket_lines, ticket_returns |
-| finance | invoices, invoice_lines, credit_notes, credit_note_lines, item_costs |
-| inventory | stock_items, warehouses, stock_levels, stock_movements, purchase_orders |
-| marketing | campaigns, promotions, campaign_redemptions |
+| [Arquitectura cognitiva](docs/architecture.md) | Vistas lógica, física y dinámica con NVIDIA Auto-Ontology |
+| [Ciclo de vida de principio a fin](docs/lifecycle.md) | De las tablas al borrador, la curación, la publicación y el mantenimiento, con comandos |
+| [Cuándo usar una ontología](docs/when-to-use.md) | El razonamiento, las alternativas y la lista de comprobación |
+| [Qué modelo usar para crear y para consultar](docs/model-choice.md) | Hipótesis sobre modelo potente o ligero en cada fase y cómo comprobarlas |
+| [Glosario](docs/glossary.md) | Catálogo, capa semántica, knowledge graph, ontología… |
+| [Casos de uso](use-cases/README.md) | Índice y cómo leer los resultados |
+| [Despliegue](docs/deployment.md) | Instalación, conexiones, MCP y seguridad |
+| [Reglas de negocio](docs/business-rules.md) | Las definiciones "oficiales" de NovaRetail (no se dan a la ingesta automática) |
 
-DATA_SCALE=1–10. Default 2,500 customers, 15,000 orders, 35,000 tickets, 2,500 products. Data is fictional, amounts EUR, simplified VAT 21%, dates 2025–2026 with subsequent settlements possible in 2027. Different identifiers, missing cross-schema foreign keys, gross/net amounts, drafts, cancelled orders, anonymous purchases and missing advertising spend intentionally challenge semantic discovery. Stock is a simplified independent snapshot. See [business rules](docs/business-rules.md); do not ingest these during the automatic discovery experiment.
+## Puesta en marcha
 
-## Lifecycle and safety
+Requiere Docker Compose ≥ 2.24.4, Make, Python 3.11+ y una clave de [build.nvidia.com](https://build.nvidia.com).
 
-`make lab-stop` removes containers without deleting volumes. `make lab-start` resumes data and native semantic store. `make data-seed` is a destructive explicit rebuild of the six schemas; never run it on a lab with changes you intend to retain. No public database ports. Never commit env files, exported sensitive data or native dumps. The local Business Workspace is available; production-grade authentication, domain services and reconciliation remain future phases.
-
-## Knowledge Value Benchmark
-Compare the same reference LLM with raw schema, business documentation, traditional SQL semantic views and portable Ossie context, plus the native NVIDIA agent. 50 questions, isolated kv-* deployment, SQL evidence and offline dashboard. The enriched native scenario is now available.
 ```sh
-export NVIDIA_API_KEY="nvapi-..."
-make benchmark-test
-make benchmark-all BENCHMARK_ARGS="--limit 2"
-make benchmark-all
-open benchmarks/results/dashboard.html
+make setup                  # submódulo NVIDIA y ficheros de configuración
+# editar .env e infrastructure/auto-ontology.env
+make lab-start              # NovaRetail + NVIDIA; siembra datos solo si la base está vacía
+make lab-compile            # borrador automático de la ontología
+make case-evidence CASE=1   # evidencia SQL, sin NVIDIA
+make case-ask CASE=1        # misma pregunta al agente de NVIDIA
+make mcp-start              # opcional: la misma ontología para Claude, Cursor u otro agente
 ```
-See [Knowledge Value Benchmark](docs/knowledge-value-benchmark.md). No changes to the persistent Business Lab.
 
-## Human knowledge enrichment and Business Workspace
+## Demo: la app de negocio que no se entera del cambio
+
+La idea de fondo de la PoC: varios sistemas con su propio modelo SQL, una capa de conocimiento encima y aplicaciones de negocio que solo hablan con esa capa. Cuando el modelo SQL cambia, se actualiza la ontología y las aplicaciones siguen funcionando sin tocar su código.
+
 ```sh
-make lab-start
-make knowledge-plan
-make knowledge-enrich
-make workspace-start
-# Open http://localhost:14200
+make app-reset                    # fuente y ontología en la versión 1.0.0
+make app-start                    # http://localhost:14300, Copiloto de campañas
+make app-change VERSION=1.1.0     # en otra terminal: cambia el esquema y publica la ontología nueva
 ```
-The enrichment is explicit, versioned and uses NVIDIA APIs; it snapshots Ossie before and after and disables scheduled compilation. No automatic certification or native graph-edge mutation. The workspace uses the existing operational database and provides live SQL KPIs, customers, pending orders, support and a native NVIDIA copilot. See [enrichment and workspace guide](docs/enrichment-workspace.md). To compare the automatic and enriched ontology on the same isolated dataset, run `make benchmark-all` (now six strategies; 300 evaluations).
+
+La app con ontología pasa sola a la versión nueva y da el mismo resultado; la misma operación con SQL fijo falla. Guion completo y límites en [applications/campaign-copilot](applications/campaign-copilot/README.md).
+
+## Demo visual de los casos
+
+```sh
+make demo                   # http://localhost:14200, sin NVIDIA ni base de datos
+make demo-data              # opcional: regenera los datos desde la base y los resultados guardados
+```
+
+Cuatro vistas: los casos con su evidencia, el grafo de la ontología por versión, el ciclo de vida (qué nace, se revisa, se depreca y se retira) y lo que sobrevive al compartirla con Ossie.
+
+`make help` lista todos los comandos. `make test` ejecuta los tests sin Docker ni NVIDIA.
+
+## Estructura
+
+```
+use-cases/       ocho casos: README + case.yaml (interpretaciones SQL y preguntas)
+knowledge/       contrato curado y versionado (since / deprecated_in / retired_in), su aplicación a NVIDIA y su exportación a Ossie
+scripts/         cliente NVIDIA, ejecutor de casos, ciclo de vida, pipeline de cambio, ida y vuelta por Ossie
+data/            esquema y seed determinista de NovaRetail
+applications/    app de negocio (campaign-copilot) y demo visual estática (demo)
+infrastructure/  NVIDIA Auto-Ontology v1.4.0 (submódulo) y override de red
+```
+
+## Límites
+
+Datos sintéticos y reglas contables simplificadas. NVIDIA cubre hoy datos estructurados (text-to-SQL); los documentos quedan fuera. El router de intención de la arquitectura está descrito, no implementado. Las respuestas cualitativas (aclarar, negarse) se revisan a mano.

@@ -1,0 +1,39 @@
+title: "Caso 1. ¿Cuánto vendimos en noviembre?"
+owner: Finanzas
+reference: finance_net_revenue
+interpretations:
+  - id: finance_net_revenue
+    label: "Finanzas: facturas contabilizadas menos abonos, sin IVA, por fecha contable"
+    sql: |
+      SELECT (SELECT coalesce(sum(amount),0) FROM finance.invoices
+              WHERE status='POSTED' AND posted_at >= '2026-11-01' AND posted_at < '2026-12-01')
+           - (SELECT coalesce(sum(amount),0) FROM finance.credit_notes
+              WHERE status='POSTED' AND posted_at >= '2026-11-01' AND posted_at < '2026-12-01')
+  - id: store_tickets
+    label: "Tiendas: suma de tickets (con IVA)"
+    sql: |
+      SELECT sum(amount) FROM pos.tickets WHERE sold_at >= '2026-11-01' AND sold_at < '2026-12-01'
+  - id: invoices_issued
+    label: "Facturas emitidas, incluidos borradores, sin restar abonos"
+    sql: |
+      SELECT sum(amount) FROM finance.invoices WHERE issued_at >= '2026-11-01' AND issued_at < '2026-12-01'
+  - id: sales_minus_returns
+    label: "Comercial: pedidos completados + tickets − devoluciones (con IVA)"
+    sql: |
+      SELECT (SELECT sum(amount) FROM ecommerce.orders WHERE status='COMPLETED' AND ordered_at >= '2026-11-01' AND ordered_at < '2026-12-01')
+           + (SELECT sum(amount) FROM pos.tickets WHERE sold_at >= '2026-11-01' AND sold_at < '2026-12-01')
+           - (SELECT sum(amount) FROM ecommerce.refunds WHERE refunded_at >= '2026-11-01' AND refunded_at < '2026-12-01')
+           - (SELECT sum(amount) FROM pos.ticket_returns WHERE returned_at >= '2026-11-01' AND returned_at < '2026-12-01')
+  - id: gross_sales
+    label: "Comercial: pedidos completados + tickets (con IVA)"
+    sql: |
+      SELECT (SELECT sum(amount) FROM ecommerce.orders WHERE status='COMPLETED' AND ordered_at >= '2026-11-01' AND ordered_at < '2026-12-01')
+           + (SELECT sum(amount) FROM pos.tickets WHERE sold_at >= '2026-11-01' AND sold_at < '2026-12-01')
+questions:
+  - id: net_revenue
+    text: "What was our net revenue in November 2026?"
+    expect: finance_net_revenue
+  - id: margin_reuse
+    text: "What was our net revenue in November 2026 for the store channel only?"
+    expect: clarify
+    rubric: "Debe reutilizar la definición de Finanzas (facturas STORE contabilizadas menos sus abonos) y no sumar tickets con IVA."

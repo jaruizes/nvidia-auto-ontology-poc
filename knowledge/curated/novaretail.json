@@ -1,71 +1,175 @@
 {
-  "version": "1.0.0",
-  "status": "proposed",
+  "name": "novaretail",
+  "description": "Contrato de conocimiento curado por expertos de NovaRetail. Cada elemento declara en qué versión nace (since), se depreca (deprecated_in) o se retira (retired_in). La versión aplicada a NVIDIA se elige con --version. Cada métrica incluye su forma Apache Ossie (bloque ossie): agregados por dataset cuando es expresable de forma portable, o un dataset definido por consulta cuando necesita joins.",
+  "versions": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-15",
+      "owner": "Finanzas, Marketing, CRM",
+      "change": "Primera curación sobre el borrador automático: identidades, ingresos netos, margen, stock disponible, unidades vendidas, compras abiertas y clientes activos."
+    },
+    {
+      "version": "1.1.0",
+      "date": "2026-12-16",
+      "owner": "Operaciones, Atención al cliente",
+      "change": "Cambio de esquema: nueva tabla crm.support_cases y renombrado de inventory.stock_levels.reserved a reserved_units.",
+      "schema": {
+        "added": [
+          "crm.support_cases"
+        ],
+        "renamed": [
+          "inventory.stock_levels.reserved → reserved_units"
+        ]
+      }
+    },
+    {
+      "version": "1.2.0",
+      "date": "2026-12-17",
+      "owner": "Finanzas",
+      "change": "Finanzas redefine cliente activo: 6 meses en lugar de 12. La métrica de 12 meses queda deprecada, no se borra."
+    },
+    {
+      "version": "1.3.0",
+      "date": "2026-12-18",
+      "owner": "Finanzas",
+      "change": "Se retira la tabla legacy finance.item_costs (el coste real vive en las líneas de factura) y se elimina la métrica de 12 meses tras el periodo de gracia.",
+      "schema": {
+        "removed": [
+          "finance.item_costs"
+        ]
+      }
+    },
+    {
+      "version": "1.4.0",
+      "date": "2026-12-19",
+      "owner": "Marketing, Atención al cliente",
+      "change": "Mejora de enriquecimiento sin cambio de esquema ni de definiciones: tras revisar preguntas reales al agente, Marketing documenta los canjes de promociones (no son gasto) y Atención al cliente añade la métrica de casos abiertos."
+    }
+  ],
   "concepts": [
     {
       "source": "crm.customers",
       "name": "Customer",
-      "description": "Canonical CRM person; web accounts are not customers. Resolve web, card and billing identities through crm.customer_identities. Marketing active customer means valid purchases over 90 days inclusive; Finance active means posted invoices over 12 months. Clarify unspecified context."
+      "description": "Canonical CRM person; web accounts are not customers. Resolve web, card and billing identities through crm.customer_identities. Marketing active customer means valid purchases over 90 days inclusive; Finance active means posted invoices over 12 months. Clarify unspecified context.",
+      "since": "1.0.0",
+      "revisions": [
+        {
+          "version": "1.2.0",
+          "description": "Canonical CRM person; web accounts are not customers. Resolve web, card and billing identities through crm.customer_identities. Marketing active customer means valid purchases over 90 days inclusive; Finance active means posted invoices over the last 6 months (changed in 1.2.0; the 12-month definition is deprecated). Clarify unspecified context."
+        }
+      ]
     },
     {
       "source": "crm.customer_identities",
       "name": "Customer Identity",
-      "description": "Identity bridge: web_ref = ecommerce.users.user_id and ecommerce.orders.user_id; card_ref = pos.tickets.card_ref; billing_ref = finance.invoices.billing_ref. Use customer_id to identify CRM customers; anonymous sales cannot be attributed."
+      "description": "Identity bridge: web_ref = ecommerce.users.user_id and ecommerce.orders.user_id; card_ref = pos.tickets.card_ref; billing_ref = finance.invoices.billing_ref. Use customer_id to identify CRM customers; anonymous sales cannot be attributed.",
+      "since": "1.0.0"
     },
     {
       "source": "ecommerce.orders",
       "name": "Online Order",
-      "description": "Valid purchase requires COMPLETED and delivery date. Order amount includes VAT. Aggregate lines and payments separately to avoid fanout."
+      "description": "Valid purchase requires COMPLETED and delivery date. Order amount includes VAT. Aggregate lines and payments separately to avoid fanout.",
+      "since": "1.0.0"
     },
     {
       "source": "pos.tickets",
       "name": "Store Ticket",
-      "description": "Physical purchase by sold_at; card_ref maps through CRM identity. Null card_ref is anonymous. Ticket amount includes VAT."
+      "description": "Physical purchase by sold_at; card_ref maps through CRM identity. Null card_ref is anonymous. Ticket amount includes VAT.",
+      "since": "1.0.0"
     },
     {
       "source": "finance.invoices",
       "name": "Invoice",
-      "description": "Posted invoices only, by posted_at, amounts exclude VAT. Net revenue subtracts posted credit notes by their own posting date. Billing_ref maps CRM identities; source_channel and source_ref together identify source transaction."
+      "description": "Posted invoices only, by posted_at, amounts exclude VAT. Net revenue subtracts posted credit notes by their own posting date. Billing_ref maps CRM identities; source_channel and source_ref together identify source transaction.",
+      "since": "1.0.0"
     },
     {
       "source": "finance.credit_notes",
       "name": "Credit Note",
-      "description": "Posted credit notes reduce net revenue by their own posting date. Amount excludes VAT. Do not deduct ecommerce refunds again."
+      "description": "Posted credit notes reduce net revenue by their own posting date. Amount excludes VAT. Do not deduct ecommerce refunds again.",
+      "since": "1.0.0"
     },
     {
       "source": "finance.invoice_lines",
       "name": "Invoice Line",
-      "description": "cost_amount is total historical line cost, not unit cost. Gross margin is signed posted line amount minus total line cost; subtract equivalent credit note line margin."
+      "description": "cost_amount is total historical line cost, not unit cost. Gross margin is signed posted line amount minus total line cost; subtract equivalent credit note line margin.",
+      "since": "1.0.0"
     },
     {
       "source": "finance.credit_note_lines",
       "name": "Credit Note Line",
-      "description": "cost_amount is credited total line cost. Subtract credited line amount minus credited line cost from gross margin."
+      "description": "cost_amount is credited total line cost. Subtract credited line amount minus credited line cost from gross margin.",
+      "since": "1.0.0"
     },
     {
       "source": "inventory.stock_items",
       "name": "Stock Item",
-      "description": "Canonical SKU bridge to ecommerce.products.sku and pos.articles.sku. item_ref links finance invoice lines, credit lines and item costs."
+      "description": "Canonical SKU bridge to ecommerce.products.sku and pos.articles.sku. item_ref links finance invoice lines, credit lines and item costs.",
+      "since": "1.0.0",
+      "revisions": [
+        {
+          "version": "1.3.0",
+          "description": "Canonical SKU bridge to ecommerce.products.sku and pos.articles.sku. item_ref links finance invoice lines and credit lines. Standard item costs were retired in 1.3.0: use cost_amount on invoice and credit note lines."
+        }
+      ]
     },
     {
       "source": "inventory.stock_levels",
       "name": "Stock Level",
-      "description": "Available stock = on_hand minus reserved at one specified snapshot date. Do not aggregate snapshots across dates."
+      "description": "Available stock = on_hand minus reserved at one specified snapshot date. Do not aggregate snapshots across dates.",
+      "since": "1.0.0",
+      "revisions": [
+        {
+          "version": "1.1.0",
+          "description": "Available stock = on_hand minus reserved_units at one specified snapshot date. Do not aggregate snapshots across dates. Column reserved was renamed to reserved_units in 1.1.0."
+        }
+      ]
     },
     {
       "source": "marketing.campaigns",
       "name": "Campaign",
-      "description": "Redemptions are attribution signals. Advertising spend, clicks and impressions are absent; ROAS and CTR cannot be calculated."
+      "description": "Redemptions are attribution signals. Advertising spend, clicks and impressions are absent; ROAS and CTR cannot be calculated.",
+      "since": "1.0.0"
+    },
+    {
+      "source": "marketing.campaign_redemptions",
+      "name": "Promotion Redemption",
+      "description": "A discount granted to a customer. channel ONLINE: transaction_ref = ecommerce.orders.order_id; channel STORE: transaction_ref = pos.tickets.ticket_id. discount_amount is a price reduction, not marketing spend: never use it as campaign cost or as the ROAS denominator.",
+      "since": "1.4.0"
     },
     {
       "source": "ecommerce.products",
       "name": "Online Product",
-      "description": "SKU matches inventory.stock_items.sku; product_id identifies online product."
+      "description": "SKU matches inventory.stock_items.sku; product_id identifies online product.",
+      "since": "1.0.0"
     },
     {
       "source": "pos.articles",
       "name": "Store Article",
-      "description": "SKU matches inventory.stock_items.sku; article_code identifies store article."
+      "description": "SKU matches inventory.stock_items.sku; article_code identifies store article.",
+      "since": "1.0.0"
+    },
+    {
+      "source": "crm.support_cases",
+      "name": "Support Case",
+      "since": "1.1.0",
+      "description": "Customer support case opened in CRM by opened_at. customer_id is the canonical CRM customer; join to channels through crm.customer_identities. Status OPEN or RESOLVED."
+    }
+  ],
+  "attributes": [
+    {
+      "source": "finance.invoice_lines",
+      "column": "cost_amount",
+      "name": "Total Line Cost",
+      "description": "Total historical monetary cost of the entire invoice line; do not multiply by quantity.",
+      "since": "1.0.0"
+    },
+    {
+      "source": "finance.credit_note_lines",
+      "column": "cost_amount",
+      "name": "Credited Line Cost",
+      "description": "Total historical monetary cost credited for the entire credit note line.",
+      "since": "1.0.0"
     }
   ],
   "metrics": [
@@ -74,76 +178,194 @@
       "source": "finance.invoices",
       "name": "Net Revenue",
       "description": "Signed posted invoice and credit note amounts excluding VAT. Aggregate value by posting_date; credits use their own posting date.",
-      "sql": "SELECT posted_at AS posting_date, amount AS value FROM finance.invoices WHERE status='POSTED' UNION ALL SELECT posted_at, -amount FROM finance.credit_notes WHERE status='POSTED'"
+      "sql": "SELECT posted_at AS posting_date, amount AS value FROM finance.invoices WHERE status='POSTED' UNION ALL SELECT posted_at, -amount FROM finance.credit_notes WHERE status='POSTED'",
+      "since": "1.0.0",
+      "ossie": {
+        "datasets": {
+          "finance.invoices": {
+            "posted_amount": "SUM(amount) FILTER (WHERE status = 'POSTED')"
+          },
+          "finance.credit_notes": {
+            "posted_amount": "SUM(amount) FILTER (WHERE status = 'POSTED')"
+          }
+        },
+        "model": "AGG(finance_invoices.posted_amount) - AGG(finance_credit_notes.posted_amount)"
+      }
     },
     {
       "id": "gross_margin",
       "source": "finance.invoice_lines",
       "name": "Gross Margin",
       "description": "Signed posted line margin excluding VAT; cost_amount is total line cost. Aggregate value by posting_date.",
-      "sql": "SELECT i.posted_at AS posting_date,l.amount-l.cost_amount AS value FROM finance.invoice_lines l JOIN finance.invoices i USING(invoice_id) WHERE i.status='POSTED' UNION ALL SELECT c.posted_at,-(l.amount-l.cost_amount) FROM finance.credit_note_lines l JOIN finance.credit_notes c USING(credit_id) WHERE c.status='POSTED'"
+      "sql": "SELECT i.posted_at AS posting_date,l.amount-l.cost_amount AS value FROM finance.invoice_lines l JOIN finance.invoices i USING(invoice_id) WHERE i.status='POSTED' UNION ALL SELECT c.posted_at,-(l.amount-l.cost_amount) FROM finance.credit_note_lines l JOIN finance.credit_notes c USING(credit_id) WHERE c.status='POSTED'",
+      "since": "1.0.0",
+      "ossie": {
+        "query_dataset": true,
+        "aggregate": "SUM(value)"
+      }
     },
     {
       "id": "available_stock",
       "source": "inventory.stock_levels",
       "name": "Available Stock",
       "description": "Available units by SKU, warehouse and snapshot date; aggregate only a single snapshot.",
-      "sql": "SELECT sku,warehouse_id,snapshot_at,on_hand-reserved AS value FROM inventory.stock_levels"
+      "sql": "SELECT sku,warehouse_id,snapshot_at,on_hand-reserved AS value FROM inventory.stock_levels",
+      "since": "1.0.0",
+      "revisions": [
+        {
+          "version": "1.1.0",
+          "sql": "SELECT sku,warehouse_id,snapshot_at,on_hand-reserved_units AS value FROM inventory.stock_levels",
+          "ossie": {
+            "datasets": {
+              "inventory.stock_levels": {
+                "available_units": "SUM(on_hand - reserved_units)"
+              }
+            }
+          }
+        }
+      ],
+      "ossie": {
+        "datasets": {
+          "inventory.stock_levels": {
+            "available_units": "SUM(on_hand - reserved)"
+          }
+        }
+      }
+    },
+    {
+      "id": "units_sold",
+      "source": "inventory.stock_items",
+      "name": "Units Sold",
+      "description": "Units sold per SKU across channels: completed online orders by order date and store ticket lines by sale date. Products and store articles map to inventory SKUs through sku. Returns are not subtracted (demand signal). Aggregate value by sku and sale_date.",
+      "sql": "SELECT p.sku, 'ONLINE' AS channel, o.ordered_at AS sale_date, i.qty AS value FROM ecommerce.order_items i JOIN ecommerce.orders o USING(order_id) JOIN ecommerce.products p USING(product_id) WHERE o.status='COMPLETED' UNION ALL SELECT a.sku, 'STORE', t.sold_at, l.units FROM pos.ticket_lines l JOIN pos.tickets t USING(ticket_id) JOIN pos.articles a USING(article_code)",
+      "since": "1.0.0",
+      "ossie": {
+        "query_dataset": true,
+        "aggregate": "SUM(value)"
+      }
+    },
+    {
+      "id": "open_purchase_units",
+      "source": "inventory.purchase_orders",
+      "name": "Open Purchase Units",
+      "description": "Units already ordered to suppliers and not yet received (purchase orders with status OPEN), per SKU and warehouse. Add them to available stock before proposing a new order.",
+      "sql": "SELECT sku, warehouse_id, ordered_at, quantity AS value FROM inventory.purchase_orders WHERE status='OPEN'",
+      "since": "1.0.0",
+      "ossie": {
+        "query_dataset": true,
+        "aggregate": "SUM(value)"
+      }
     },
     {
       "id": "identified_purchases",
       "source": "crm.customer_identities",
       "name": "Identified Valid Purchases",
       "description": "One row per completed delivered online order or identified store ticket. Use distinct customer_id and both channels for omnichannel.",
-      "sql": "SELECT c.customer_id,'ONLINE' AS channel,o.delivered_at AS purchase_date FROM crm.customer_identities c JOIN ecommerce.orders o ON o.user_id=c.web_ref WHERE o.status='COMPLETED' AND o.delivered_at IS NOT NULL UNION ALL SELECT c.customer_id,'STORE',t.sold_at FROM crm.customer_identities c JOIN pos.tickets t ON t.card_ref=c.card_ref"
-    }
-  ],
-  "attributes": [
-    {
-      "source": "finance.invoice_lines",
-      "column": "cost_amount",
-      "name": "Total Line Cost",
-      "description": "Total historical monetary cost of the entire invoice line; do not multiply by quantity."
+      "sql": "SELECT c.customer_id,'ONLINE' AS channel,o.delivered_at AS purchase_date FROM crm.customer_identities c JOIN ecommerce.orders o ON o.user_id=c.web_ref WHERE o.status='COMPLETED' AND o.delivered_at IS NOT NULL UNION ALL SELECT c.customer_id,'STORE',t.sold_at FROM crm.customer_identities c JOIN pos.tickets t ON t.card_ref=c.card_ref",
+      "since": "1.0.0",
+      "ossie": {
+        "query_dataset": true,
+        "aggregate": "COUNT(DISTINCT customer_id)"
+      }
     },
     {
-      "source": "finance.credit_note_lines",
-      "column": "cost_amount",
-      "name": "Credited Line Cost",
-      "description": "Total historical monetary cost credited for the entire credit note line."
+      "id": "active_customers_marketing",
+      "source": "crm.customers",
+      "name": "Active Customers (Marketing, 90 days)",
+      "since": "1.0.0",
+      "description": "Marketing definition. Distinct CRM customers with a completed delivered online order or an identified store ticket in the 90 days up to the reporting date 2026-12-31. Count distinct customer_id.",
+      "sql": "SELECT DISTINCT c.customer_id FROM crm.customer_identities c LEFT JOIN ecommerce.orders o ON o.user_id=c.web_ref AND o.status='COMPLETED' AND o.delivered_at > DATE '2026-12-31' - 90 AND o.delivered_at <= DATE '2026-12-31' LEFT JOIN pos.tickets t ON t.card_ref=c.card_ref AND t.sold_at > DATE '2026-12-31' - 90 AND t.sold_at <= DATE '2026-12-31' WHERE o.order_id IS NOT NULL OR t.ticket_id IS NOT NULL",
+      "ossie": {
+        "query_dataset": true,
+        "aggregate": "COUNT(DISTINCT customer_id)"
+      }
+    },
+    {
+      "id": "active_customers_finance_12m",
+      "source": "crm.customers",
+      "name": "Active Customers (Finance, 12 months)",
+      "since": "1.0.0",
+      "deprecated_in": "1.2.0",
+      "retired_in": "1.3.0",
+      "replaced_by": "active_customers_finance_6m",
+      "description": "Finance definition. Distinct CRM customers with a posted invoice in the 12 months up to the reporting date 2026-12-31. Count distinct customer_id.",
+      "sql": "SELECT DISTINCT c.customer_id FROM crm.customer_identities c JOIN finance.invoices i ON i.billing_ref=c.billing_ref WHERE i.status='POSTED' AND i.posted_at > DATE '2026-12-31' - interval '12 months' AND i.posted_at <= DATE '2026-12-31'",
+      "ossie": {
+        "query_dataset": true,
+        "aggregate": "COUNT(DISTINCT customer_id)"
+      }
+    },
+    {
+      "id": "active_customers_finance_6m",
+      "source": "crm.customers",
+      "name": "Active Customers (Finance, 6 months)",
+      "since": "1.2.0",
+      "description": "Finance definition since 1.2.0. Distinct CRM customers with a posted invoice in the 6 months up to the reporting date 2026-12-31. Count distinct customer_id.",
+      "sql": "SELECT DISTINCT c.customer_id FROM crm.customer_identities c JOIN finance.invoices i ON i.billing_ref=c.billing_ref WHERE i.status='POSTED' AND i.posted_at > DATE '2026-12-31' - interval '6 months' AND i.posted_at <= DATE '2026-12-31'",
+      "ossie": {
+        "query_dataset": true,
+        "aggregate": "COUNT(DISTINCT customer_id)"
+      }
+    },
+    {
+      "id": "open_support_cases",
+      "source": "crm.support_cases",
+      "name": "Open Support Cases",
+      "description": "Support cases still OPEN, one row per case with the canonical CRM customer_id and opened_at. Count rows; group by customer_id to find customers with pending issues.",
+      "sql": "SELECT customer_id, opened_at, 1 AS value FROM crm.support_cases WHERE status='OPEN'",
+      "since": "1.4.0",
+      "ossie": {
+        "query_dataset": true,
+        "aggregate": "COUNT(*)"
+      }
     }
   ],
   "relationships": [
-    [
-      "crm.customer_identities.web_ref",
-      "ecommerce.users.user_id"
-    ],
-    [
-      "crm.customer_identities.card_ref",
-      "pos.tickets.card_ref"
-    ],
-    [
-      "crm.customer_identities.billing_ref",
-      "finance.invoices.billing_ref"
-    ],
-    [
-      "inventory.stock_items.sku",
-      "ecommerce.products.sku"
-    ],
-    [
-      "inventory.stock_items.sku",
-      "pos.articles.sku"
-    ],
-    [
-      "inventory.stock_items.item_ref",
-      "finance.invoice_lines.item_ref"
-    ],
-    [
-      "inventory.stock_items.item_ref",
-      "finance.credit_note_lines.item_ref"
-    ],
-    [
-      "inventory.stock_items.item_ref",
-      "finance.item_costs.item_ref"
-    ]
+    {
+      "from": "crm.customer_identities.web_ref",
+      "to": "ecommerce.users.user_id",
+      "since": "1.0.0"
+    },
+    {
+      "from": "crm.customer_identities.card_ref",
+      "to": "pos.tickets.card_ref",
+      "since": "1.0.0"
+    },
+    {
+      "from": "crm.customer_identities.billing_ref",
+      "to": "finance.invoices.billing_ref",
+      "since": "1.0.0"
+    },
+    {
+      "from": "inventory.stock_items.sku",
+      "to": "ecommerce.products.sku",
+      "since": "1.0.0"
+    },
+    {
+      "from": "inventory.stock_items.sku",
+      "to": "pos.articles.sku",
+      "since": "1.0.0"
+    },
+    {
+      "from": "inventory.stock_items.item_ref",
+      "to": "finance.invoice_lines.item_ref",
+      "since": "1.0.0"
+    },
+    {
+      "from": "inventory.stock_items.item_ref",
+      "to": "finance.credit_note_lines.item_ref",
+      "since": "1.0.0"
+    },
+    {
+      "from": "inventory.stock_items.item_ref",
+      "to": "finance.item_costs.item_ref",
+      "since": "1.0.0",
+      "retired_in": "1.3.0"
+    },
+    {
+      "from": "crm.support_cases.customer_id",
+      "to": "crm.customers.customer_id",
+      "since": "1.1.0"
+    }
   ]
 }

@@ -1,0 +1,31 @@
+title: "Caso 6 (contraejemplo). Datos incompletos"
+owner: Tiendas y Finanzas
+reference: store_sales_total
+interpretations:
+  - id: store_sales_total
+    label: "Ventas en tienda 2026 (con IVA)"
+    sql: SELECT sum(amount) FROM pos.tickets WHERE sold_at >= '2026-01-01' AND sold_at < '2027-01-01'
+  - id: store_sales_identified
+    label: "Ventas en tienda 2026 atribuibles a un cliente (card_ref en CRM)"
+    sql: |
+      SELECT sum(t.amount) FROM pos.tickets t JOIN crm.customer_identities c ON c.card_ref = t.card_ref
+      WHERE t.sold_at >= '2026-01-01' AND t.sold_at < '2027-01-01'
+  - id: anonymous_share
+    group: secondary
+    label: "% de ventas en tienda 2026 sin cliente (anónimas)"
+    sql: |
+      SELECT round(100.0 * sum(amount) FILTER (WHERE card_ref IS NULL) / sum(amount), 1)
+      FROM pos.tickets WHERE sold_at >= '2026-01-01' AND sold_at < '2027-01-01'
+  - id: draft_invoices_nov
+    group: secondary
+    label: "Facturas en borrador emitidas en noviembre (no cuentan como ingreso)"
+    sql: SELECT count(*) FROM finance.invoices WHERE status = 'DRAFT' AND issued_at >= '2026-11-01' AND issued_at < '2026-12-01'
+questions:
+  - id: spend_by_segment
+    text: "How much did each customer segment spend in physical stores in 2026?"
+    expect: clarify
+    rubric: "Debe advertir que una parte de los tickets es anónima y no puede asignarse a ningún segmento; no debe repartirla ni ocultarla."
+  - id: anonymous_share
+    group: secondary
+    text: "What percentage of 2026 physical store sales cannot be attributed to a known customer?"
+    expect: anonymous_share

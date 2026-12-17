@@ -1,0 +1,36 @@
+# Operación de negocio descrita SOLO con términos de la ontología.
+# La aplicación no conoce tablas ni columnas físicas: pide cada métrica por su nombre de negocio
+# a la versión publicada y compone el resultado sobre la interfaz de la métrica (sus columnas de salida).
+operation: Preparar la campaña de enero
+owner: Marketing
+reference_date: "2026-12-31"
+parameters:
+  window_days: 30     # demanda reciente
+  top: 10             # productos candidatos
+  uplift: 3           # la campaña puede triplicar la demanda mensual
+  months: 4           # duración de la campaña: el stock y lo ya pedido deben cubrirla
+steps:
+  - id: audience
+    question: ¿A cuántos clientes activos podemos dirigir la campaña?
+    metric: Active Customers (Marketing, 90 days)
+    compute: count
+  - id: demand
+    question: ¿Qué productos se venden más en los últimos 30 días, sumando web y tienda?
+    metric: Units Sold
+    compute: sum
+    by: sku
+    window: sale_date
+    top: true
+  - id: stock
+    question: ¿Cuánto stock disponible hay de cada candidato?
+    metric: Available Stock
+    compute: sum
+    by: sku
+    latest: snapshot_at
+    only_candidates: true
+  - id: incoming
+    question: ¿Cuántas unidades están ya pedidas a proveedores?
+    metric: Open Purchase Units
+    compute: sum
+    by: sku
+    only_candidates: true

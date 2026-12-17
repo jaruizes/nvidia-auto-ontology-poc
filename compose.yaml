@@ -14,7 +14,8 @@ services:
     volumes:
       - retail-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U novaretail -d novaretail"]
+      # Por TCP: durante la inicialización el servidor temporal solo escucha por socket
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U novaretail -d novaretail"]
       interval: 3s
       timeout: 5s
       retries: 20

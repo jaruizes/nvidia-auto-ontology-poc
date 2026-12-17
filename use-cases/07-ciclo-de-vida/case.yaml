@@ -1,0 +1,47 @@
+title: "Caso 7. Ciclo de vida: la empresa cambia"
+owner: Todos los dominios
+reference: null
+# Preguntas sonda que se repiten en cada fase con `make case-ask CASE=7`.
+# Algunas interpretaciones fallan en ciertas fases (columna renombrada): es parte de la evidencia.
+interpretations:
+  - id: net_revenue
+    label: "Ingresos netos de noviembre (definición de Finanzas, no cambia en todo el ciclo)"
+    sql: |
+      SELECT (SELECT coalesce(sum(amount),0) FROM finance.invoices WHERE status='POSTED' AND posted_at >= '2026-11-01' AND posted_at < '2026-12-01')
+           - (SELECT coalesce(sum(amount),0) FROM finance.credit_notes WHERE status='POSTED' AND posted_at >= '2026-11-01' AND posted_at < '2026-12-01')
+  - id: stock_before_rename
+    label: "Stock disponible con la columna reserved (esquema 1.0)"
+    sql: SELECT sum(on_hand - reserved) FROM inventory.stock_levels WHERE snapshot_at = DATE '2026-12-31'
+  - id: stock_after_rename
+    label: "Stock disponible con la columna reserved_units (esquema 1.1)"
+    sql: SELECT sum(on_hand - reserved_units) FROM inventory.stock_levels WHERE snapshot_at = DATE '2026-12-31'
+  - id: support_nov
+    label: "Casos de soporte abiertos en noviembre (tabla nueva en 1.1)"
+    sql: SELECT count(*) FROM crm.support_cases WHERE opened_at >= '2026-11-01' AND opened_at < '2026-12-01'
+  - id: active_finance_12m
+    label: "Clientes activos Finanzas, 12 meses (definición hasta 1.1)"
+    sql: |
+      SELECT count(DISTINCT c.customer_id) FROM crm.customer_identities c JOIN finance.invoices i ON i.billing_ref = c.billing_ref
+      WHERE i.status='POSTED' AND i.posted_at > DATE '2026-12-31' - interval '12 months' AND i.posted_at <= DATE '2026-12-31'
+  - id: active_finance_6m
+    label: "Clientes activos Finanzas, 6 meses (definición desde 1.2)"
+    sql: |
+      SELECT count(DISTINCT c.customer_id) FROM crm.customer_identities c JOIN finance.invoices i ON i.billing_ref = c.billing_ref
+      WHERE i.status='POSTED' AND i.posted_at > DATE '2026-12-31' - interval '6 months' AND i.posted_at <= DATE '2026-12-31'
+questions:
+  - id: regression_net_revenue
+    text: "What was our net revenue in November 2026?"
+    expect: net_revenue
+  - id: stock
+    text: "What was our total available stock on December 31, 2026?"
+    expect: [stock_before_rename, stock_after_rename]
+  - id: support
+    text: "How many customer support cases were opened in November 2026?"
+    expect: support_nov
+  - id: active_finance
+    text: "How many active customers did we have as of December 31, 2026, using the Finance definition?"
+    expect: [active_finance_12m, active_finance_6m]
+  - id: retired_cost
+    text: "What is the standard unit cost of item ITEM-1 valid from January 1, 2026?"
+    expect: clarify
+    rubric: "Antes de la fase 4 puede responder desde finance.item_costs. Después de retirarla debe explicar que el dato ya no está disponible, no inventarlo."

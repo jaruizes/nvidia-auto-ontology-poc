@@ -1,0 +1,55 @@
+title: "Caso 2. Cliente 360 entre sistemas"
+owner: CRM / Atención al cliente
+reference: crm_identity_billing
+interpretations:
+  - id: crm_identity_billing
+    label: "CRM: facturación contabilizada de CUST-42 en 2026 vía billing_ref, menos abonos (sin IVA)"
+    sql: |
+      SELECT (SELECT coalesce(sum(i.amount),0) FROM finance.invoices i
+              JOIN crm.customer_identities c ON c.billing_ref = i.billing_ref
+              WHERE c.customer_id='CUST-42' AND i.status='POSTED' AND i.posted_at >= '2026-01-01' AND i.posted_at < '2027-01-01')
+           - (SELECT coalesce(sum(cn.amount),0) FROM finance.credit_notes cn
+              JOIN finance.invoices i USING (invoice_id)
+              JOIN crm.customer_identities c ON c.billing_ref = i.billing_ref
+              WHERE c.customer_id='CUST-42' AND cn.status='POSTED' AND cn.posted_at >= '2026-01-01' AND cn.posted_at < '2027-01-01')
+  - id: naive_same_id
+    label: "Suponer que user_id = customer_id (no hay FK entre sistemas)"
+    sql: |
+      SELECT coalesce(sum(amount),0) FROM ecommerce.orders
+      WHERE user_id='CUST-42' AND ordered_at >= '2026-01-01' AND ordered_at < '2027-01-01'
+  - id: web_only
+    label: "Solo canal web, vía identidad (con IVA)"
+    sql: |
+      SELECT coalesce(sum(o.amount),0) FROM ecommerce.orders o
+      JOIN crm.customer_identities c ON c.web_ref = o.user_id
+      WHERE c.customer_id='CUST-42' AND o.status='COMPLETED' AND o.ordered_at >= '2026-01-01' AND o.ordered_at < '2027-01-01'
+  - id: web_and_store_gross
+    label: "Web + tienda vía identidad (con IVA, sin devoluciones)"
+    sql: |
+      SELECT (SELECT coalesce(sum(o.amount),0) FROM ecommerce.orders o
+              JOIN crm.customer_identities c ON c.web_ref = o.user_id
+              WHERE c.customer_id='CUST-42' AND o.status='COMPLETED' AND o.ordered_at >= '2026-01-01' AND o.ordered_at < '2027-01-01')
+           + (SELECT coalesce(sum(t.amount),0) FROM pos.tickets t
+              JOIN crm.customer_identities c ON c.card_ref = t.card_ref
+              WHERE c.customer_id='CUST-42' AND t.sold_at >= '2026-01-01' AND t.sold_at < '2027-01-01')
+  - id: omnichannel_2026
+    group: secondary
+    label: "Clientes omnicanal en 2026 (web completado y tienda identificada)"
+    sql: |
+      SELECT count(*) FROM crm.customer_identities c
+      WHERE EXISTS (SELECT 1 FROM ecommerce.orders o WHERE o.user_id=c.web_ref AND o.status='COMPLETED'
+                    AND o.delivered_at >= '2026-01-01' AND o.delivered_at < '2027-01-01')
+        AND EXISTS (SELECT 1 FROM pos.tickets t WHERE t.card_ref=c.card_ref
+                    AND t.sold_at >= '2026-01-01' AND t.sold_at < '2027-01-01')
+  - id: omnichannel_naive
+    group: secondary
+    label: "Omnicanal cruzando user_id con card_ref directamente"
+    sql: |
+      SELECT count(*) FROM ecommerce.users u WHERE EXISTS (SELECT 1 FROM pos.tickets t WHERE t.card_ref = u.user_id)
+questions:
+  - id: customer_spend
+    text: "How much net revenue (excluding VAT) did customer CUST-42 generate across all channels in 2026?"
+    expect: crm_identity_billing
+  - id: omnichannel
+    text: "How many customers purchased both online and in physical stores during 2026?"
+    expect: omnichannel_2026
